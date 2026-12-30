@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · upgrades branch · N1**
+**2026-12-30 UTC · upgrades branch · N2**
 
-**Resume at N1.** Hold, release, replay, expiry and capacity tested in tests/lifecycle.test.js. See PLAN.md. Keep the MVP available until release.
+**Resume at N2.** Two round offer negotiation and private budget test in tests/negotiate.test.js. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -23,8 +23,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | S2 | 2 · Ranked alternatives | S1 | Built | Stable ranking, preference and search limit tests |
 | P1 | 4 · Separate partner stores | K1 | Built | Four D1 rooms tested via tests/paired.mjs and three staging partner checks passed |
 | P2 | 4 · Holds and confirmation | P1 | Built | Hold, release, replay, expiry and capacity tested in tests/lifecycle.test.js |
-| N1 | 1 · Counteroffers | S1, P1 | Active | Round trace and privacy assertions |
-| N2 | 1 · Approved agreement | N1, P2, S2 | Waiting | Cross-provider receipts and partial failure test |
+| N1 | 1 · Counteroffers | S1, P1 | Built | Two round offer negotiation and private budget test in tests/negotiate.test.js |
+| N2 | 1 · Approved agreement | N1, P2, S2 | Active | Cross-provider receipts and partial failure test |
 | R1 | 3 · Dependency tracking | N2 | Waiting | Outage, reconnect and stale-event tests |
 | R2 | 3 · Replanning | R1 | Waiting | Unchanged receipt IDs and approval replay test |
 | D1 | 5 · Authorized source | — | Ready | Source terms, mappings and freshness policy |
@@ -68,3 +68,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · S2 | Stable ranking, preference and search limit tests · npm test passed | P1 |
 | 2026-12-30 | upgrades · P1 | Four D1 rooms tested via tests/paired.mjs and three staging partner checks passed · npm test passed | P2 |
 | 2026-12-30 | upgrades · P2 | Hold, release, replay, expiry and capacity tested in tests/lifecycle.test.js · npm test passed | N1 |
+| 2026-12-30 | upgrades · N1 | Two round offer negotiation and private budget test in tests/negotiate.test.js · npm test passed | N2 |

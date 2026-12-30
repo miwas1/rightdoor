@@ -1,3 +1,4 @@
+import {terms} from './offers.js'
 import {reserve} from './lifecycle.js'
 import {coordinators} from '../kit/providers.js'
 export async function exchange(req,db,issuer){
@@ -14,11 +15,12 @@ export async function exchange(req,db,issuer){
  const row=await db.prepare('SELECT * FROM rooms WHERE id=?').bind(id).first()
  if(row&&row.expires<=now)return send({},410)
  const state=row?JSON.parse(row.state):{down:false,revision:0,records:{}}
+ if(data.op==='offers'&&[1,2].includes(data.round)&&/^[a-f0-9-]{36}$/.test(data.correlationId))return send(terms(issuer,state,data.domain,data.correlationId,data.round,data.coverage===true,now))
  if(data.op==='read')return send(state)
  if(data.op==='toggle'&&typeof data.down==='boolean'&&state.revision===data.revision){
  state.down=data.down;state.revision++
  }else {
- const allowed=issuer==='venue'?(state.down?['Garden']:['West','Garden','Extension']):state.down?[]:issuer==='desk'?['Escort']:['Standard','Early']
+ const allowed=terms(issuer,state,data.domain,'check',2,true,now).filter(x=>x.facts.available).map(x=>x.resource)
  const error=reserve(state,data,allowed,now)
  if(error)return send({error})
  }
