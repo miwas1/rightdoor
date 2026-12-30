@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="/mark.svg" /><title>
+    RightDoor · Boston accessible transit</title
+  ><link rel="stylesheet" href="/assistant.css" /><link
+    rel="stylesheet"
+    href="/style.css"
+  />
+  <body>
+    <header></header>
+    <main>
+      <div id="page"></div>
+      <section id="assistant" class="assistant">
+        <h2>Ask Claude about your trip</h2>
+        <p>
+          Connect your Anthropic API key in settings to use Claude Sonnet 4.6.
+          Your questions and station results go to your chosen model provider.
+          API charges may apply. Keep private details out of chat.
+        </p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+    <dialog></dialog>
+    <script type="module" src="/live.js"></script>
+  </body>
+</html>

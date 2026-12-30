@@ -1,0 +1,56 @@
+const { chromium, expect } = require("@playwright/test"),
+  { default: Axe } = require("@axe-core/playwright");
+const root =
+  process.env.PUBLIC_ORIGIN || "https://rightdoor-transit.grimp.workers.dev";
+(async () => {
+  const b = await chromium.launch({
+    executablePath: process.env.CHROME || "/usr/bin/chromium",
+  });
+  try {
+    const ctx = await b.newContext({ viewport: { width: 1400, height: 960 } });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("response", (r) => {
+      if (!r.ok()) console.log(r.status(), r.url());
+    });
+    await page.goto(root);
+    await expect(page.locator("#notice")).toContainText("Checked", {
+      timeout: 20000,
+    });
+    await page.screenshot({ path: "/tmp/transit.png" });
+
+    await expect(page.locator("#ns-key")).toHaveCount(1);
+    await expect(page.locator("#ns-router")).toHaveValue(
+      "https://api.anthropic.com/v1",
+    );
+    await expect(page.locator("#stations h3")).toHaveText([
+      "Park Street",
+      "South Station",
+    ]);
+    await expect(page.locator("body")).not.toContainText(
+      /Alder Hall|fictional|scripted demo|Fleetline/i,
+    );
+    await page.selectOption("#to", "place-pktrm");
+    await expect(page.locator("#notice")).toContainText("different stations");
+    await page.selectOption("#to", "place-harsq");
+    await expect(page.locator("#notice")).toContainText("Checked", {
+      timeout: 20000,
+    });
+    await page.locator("#watch").check();
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of ["", "/kit.html"]) {
+      if (path) await page.goto(root + path);
+      const issues = (await new Axe({ page }).analyze()).violations;
+      console.log(issues.map((x) => [x.id, x.nodes[0].target]));
+      expect(issues).toHaveLength(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(390);
+    }
+    expect(errors).toEqual([]);
+    console.log("Live transit browser checks passed");
+  } finally {
+    await b.close();
+  }
+})();

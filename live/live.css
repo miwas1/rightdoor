@@ -1,0 +1,46 @@
+.warning {
+  background: #fff0da;
+  color: #77320e;
+  border-radius: 12px;
+  padding: 15px;
+}
+#stations h3,
+#results h3 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  margin: 12px 0;
+}
+#stations .box {
+  overflow-wrap: anywhere;
+}
+#stations details {
+  padding: 14px 0;
+}
+#results {
+  margin-bottom: 36px;
+}
+#notice {
+  font-weight: 650;
+  color: #175347;
+}
+#access {
+  scroll-margin-top: 20px;
+}
+#plan p {
+  font-size: 14px;
+  margin-bottom: 0;
+}
+#agent-app {
+  --ns-primary: #075948;
+  --ns-accent: #08694d;
+  --ns-font: inherit;
+}
+@media (max-width: 620px) {
+  #page .controls {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  nav a {
+    justify-content: center;
+  }
+}

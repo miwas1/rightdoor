@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="/mark.svg" /><title>Handoff Kit · RightDoor</title
+  ><link rel="stylesheet" href="/style.css" />
+  <header></header>
+  <script type="module" src="/design.js"></script>
+  <main id="page">
+    <div class="pill">Open source · Apache 2.0</div>
+    <h1>Handoff Kit</h1>
+    <p>
+      Read the latest Boston transit predictions, elevator locations and
+      disruptions for a pair of stations. The endpoint returns public MassDOT
+      data. No passenger details are required.
+    </p>
+    <div class="box">
+      <h2>Use the journey API</h2>
+      <p>
+        Choose two identifiers from the
+        <a href="/stations.js">station directory</a>. Times are Unix
+        milliseconds. A null feed means the information could not be retrieved.
+        An empty list means no matches were returned.
+      </p>
+      <a href="/api/journey?from=place-pktrm&amp;to=place-sstat"
+        >Read Park Street to South Station →</a
+      >
+      <p>
+        Check <code>boarding</code> at each station. Only 1 indicates accessible
+        boarding in the station directory. Verify all alerts and the actual
+        pathway separately.
+      </p>
+    </div>
+    <div class="box">
+      <h2>Build an accessible handoff</h2>
+      <p>
+        Validate doorway clearance, loading access and timing in your
+        application.
+      </p>
+      <div class="links">
+        <a href="/kit/index.js" download>Download JS ↓</a
+        ><a href="/kit/schema.json">JSON schema</a
+        ><a href="https://github.com/miwas1/rightdoor/tree/main/kit"
+          >Source and tests ↗</a
+        >
+      </div>
+    </div>
+    <p>
+      Data provided by MassDOT.
+      <a href="https://www.mbta.com/developers/v3-api">MBTA API and terms</a>
+    </p>
+  </main>
+</html>
