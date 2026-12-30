@@ -1,5 +1,7 @@
 # RightDoor
 
+[Resume development and track progress](PROGRESS.md) · [Seven-upgrade implementation plan](PLAN.md)
+
 [Live planner](https://rightdoor.grimp.workers.dev/) · [Kit playground](https://rightdoor.grimp.workers.dev/kit.html) · [Public checks](https://github.com/miwas1/rightdoor/actions)
 
 Run `node build-worker.js` to generate the self-contained Cloudflare Worker at `dist/worker.mjs`. Upload as an ES module with compatibility date 2025-09-01 or newer. No bindings required.
