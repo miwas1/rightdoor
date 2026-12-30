@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · upgrades branch · S2**
+**2026-12-30 UTC · upgrades branch · P1**
 
-**Resume at S2.** Hard constraints and boundary tests in kit/planner.js. See PLAN.md. Keep the MVP available until release.
+**Resume at P1.** Stable ranking, preference and search limit tests. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -20,8 +20,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | --- | --- | --- | --- | --- |
 | K1 | 6 · Versioned contracts | — | Built | Versioned messages and expiry fixtures in kit/contracts.js |
 | S1 | 2 · Feasible plans | K1 | Built | Hard constraints and boundary tests in kit/planner.js |
-| S2 | 2 · Ranked alternatives | S1 | Active | Exhaustive oracle and stable ordering |
-| P1 | 4 · Separate partner stores | K1 | Waiting | Two paired devices, isolated sessions, three origin checks |
+| S2 | 2 · Ranked alternatives | S1 | Built | Stable ranking, preference and search limit tests |
+| P1 | 4 · Separate partner stores | K1 | Active | Two paired devices, isolated sessions, three origin checks |
 | P2 | 4 · Holds and confirmation | P1 | Waiting | Race, expiry and lost-response tests |
 | N1 | 1 · Counteroffers | S1, P1 | Waiting | Round trace and privacy assertions |
 | N2 | 1 · Approved agreement | N1, P2, S2 | Waiting | Cross-provider receipts and partial failure test |
@@ -65,3 +65,4 @@ gh run list --limit 3
 | 2026-12-30 | main · plan b6eb5e4 | Seven upgrades mapped to 14 implementation checkpoints and two release checks | K1 ride offer fixtures |
 | 2026-12-30 | upgrades · K1 | Versioned messages and expiry fixtures in kit/contracts.js · npm test passed | S1 |
 | 2026-12-30 | upgrades · S1 | Hard constraints and boundary tests in kit/planner.js · npm test passed | S2 |
+| 2026-12-30 | upgrades · S2 | Stable ranking, preference and search limit tests · npm test passed | P1 |
