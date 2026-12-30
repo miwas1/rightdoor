@@ -90,3 +90,13 @@ test("Include activity-only elevator closures once, exclude other stations", () 
   assert.deepEqual(combineAlerts("place-pktrm", null, feed), []);
   assert.deepEqual(combineAlerts("WML-0214", feed, null), [elevator]);
 });
+import { stationId } from "../workers/transit.js";
+test("Use Framingham parent station for facilities and retain alerts issued against the platform", () => {
+  assert.equal(stationId("WML-0214"), "place-WML-0214");
+  assert.equal(stationId("place-harsq"), "place-harsq");
+  const item = {
+    id: "50",
+    attributes: { informed_entity: [{ stop: "place-WML-0214" }] },
+  };
+  assert.deepEqual(combineAlerts("WML-0214", null, { data: [item] }), [item]);
+});

@@ -48,4 +48,4 @@ See SUBMISSION.md and NOTICE. Apache-2.0.
 
 ## Earlier simulation results
 
-[Release checks](https://github.com/miwas1/rightdoor/actions/runs/52752434488) passed 115 automated tests and the [official Stage 1 check](artifacts/stage1.txt). Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.
+The [production transit run](https://github.com/miwas1/rightdoor/actions/runs/52802294647) passed [Stage 1](artifacts/stage1.txt) without a paid model probe. Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.

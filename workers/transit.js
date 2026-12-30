@@ -87,17 +87,20 @@ async function get(path, ttl) {
   }
 }
 // MBTA stop queries can omit elevator closures listed by activity.
+export const stationId = (key) => (key === "WML-0214" ? "place-WML-0214" : key);
 export function combineAlerts(key, local, access) {
   const relevant = (access?.data || []).filter((a) =>
-    a.attributes.informed_entity?.some((e) => e.stop === key),
+    a.attributes.informed_entity?.some(
+      (e) => e.stop === key || e.stop === stationId(key),
+    ),
   );
   const all = [...relevant, ...(local?.data || [])];
   return [...new Map(all.map((a) => [a.id, a])).values()];
 }
 async function stop(key, accessFeed) {
-  const filter = "?filter%5Bstop%5D=" + key;
+  const filter = "?filter%5Bstop%5D=" + stationId(key);
   const [s, e, l, p, access] = await Promise.all([
-    get("stops/" + key, 3600),
+    get("stops/" + stationId(key), 3600),
     get("facilities" + filter, 3600),
     get("alerts" + filter, 45),
     get("predictions" + filter + "&include=trip,stop&sort=departure_time", 15),
@@ -124,6 +127,7 @@ async function stop(key, accessFeed) {
   return {
     details: {
       id: key,
+      stationId: stationId(key),
       name: stations[key],
       boarding: s?.data.attributes.wheelchair_boarding ?? 0,
       address: s?.data.attributes.address,

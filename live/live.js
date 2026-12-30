@@ -78,7 +78,10 @@ function panel(s) {
       "p",
       s.elevators ? "No elevators listed" : "Elevator directory unavailable",
     );
-  el.insertAdjacentHTML("beforeend", link(s.id, "Open official station page"));
+  el.insertAdjacentHTML(
+    "beforeend",
+    link(s.stationId || s.id, "Open official station page"),
+  );
 }
 let version = 0,
   lastTrip,

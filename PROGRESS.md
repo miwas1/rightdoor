@@ -6,6 +6,8 @@ The public site uses the live transit build. All seven earlier simulation upgrad
 
 ## Last known state
 
+- [Live transit production check](https://github.com/miwas1/rightdoor/actions/runs/52802294647) passed Stage 1 with the paid probe skipped. Follow-up deployment 43f8ead12bca4e909f4fc108effbbb90 corrected the Framingham facilities ID and chat panel sizing. Check GitHub Actions for the latest public run. The following visual and simulation notes are historical.
+
 - [Visual release 49b1528](https://github.com/miwas1/rightdoor/commit/49b1528) · [Stage 1 and full production run](https://github.com/miwas1/rightdoor/actions/runs/52799236733) · [Current report](artifacts/stage1.txt). Deployment ab29fa8042554c469ac9ea7ddd090e3f.
 
 - [Public repository](https://github.com/miwas1/rightdoor) on main. Planning commit b6eb5e4. Read the latest history for the tracker commit.
@@ -86,3 +88,4 @@ gh run list --limit 3
 | 2026-12-30 | main · visual release verified | [Run 52799236733](https://github.com/miwas1/rightdoor/actions/runs/52799236733) passed Stage 1, 115 tests, both recovery scenarios, fourth provider, race and isolation. All four check_partner runs passed separately. | Entrant recording and Devpost |
 | 2026-12-30 | live-transit · preview | Separate public build with direct Claude BYOK, 20 MBTA stations, prediction matching and alert feeds. 120 tests passed. No operator credentials or hosted Claude key supplied. | Verify preview and Stage 1 |
 | 2026-12-30 | live-transit · production | 121 tests passed. Matched deployed live files and verified Framingham elevator 50 and 51 disruptions, Park Street train predictions and six elevator locations. Deployment 0d830a7c6b1346568ba6b62bbff17cbd. | Main workflow verification |
+| 2026-12-30 | main · transit follow-up | [Initial live pass](https://github.com/miwas1/rightdoor/actions/runs/52802294647). Verified both elevators in the parent station directory, keyboard chat and panel sizing. 122 tests passed. | Verify paid Claude inference when authorized credentials are available |

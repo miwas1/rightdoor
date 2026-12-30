@@ -38,6 +38,18 @@ const root =
       timeout: 20000,
     });
     await page.locator("#watch").check();
+    const messages = page.locator("#ns-msgs");
+    await expect(messages).toHaveAttribute("tabindex", "0");
+    expect(
+      await page.evaluate(
+        () =>
+          document.querySelector(".ns-chat").getBoundingClientRect().bottom <=
+          document
+            .querySelector('[data-ns-slot="settings"]')
+            .getBoundingClientRect().top +
+            1,
+      ),
+    ).toBe(true);
     await page.setViewportSize({ width: 390, height: 844 });
     for (const path of ["", "/kit.html"]) {
       if (path) await page.goto(root + path);

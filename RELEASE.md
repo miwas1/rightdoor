@@ -1,6 +1,6 @@
 # Live transit release
 
-Production deployment 0d830a7c6b1346568ba6b62bbff17cbd on rightdoor.grimp.workers.dev serves the live MBTA planner. Preview deployment a41ac1ec7f634bef8c1bcc127498ab35 on rightdoor-transit.grimp.workers.dev passed both browser scans. The previous coordinator deployment ab29fa8042554c469ac9ea7ddd090e3f runs the fictional simulation. Rolling back to it would restore fictional content.
+Production deployment 43f8ead12bca4e909f4fc108effbbb90 on rightdoor.grimp.workers.dev serves the live MBTA planner. Preview deployment d1ec4b15d78846fc85f86d43e24063f6 on rightdoor-transit.grimp.workers.dev passed both browser scans. The previous coordinator deployment ab29fa8042554c469ac9ea7ddd090e3f runs the fictional simulation. Rolling back to it would restore fictional content.
 
 Build production and transit preview with node build-live.mjs and upload dist/live.mjs as a Worker module with compatibility date 2025-09-01. No partner databases, publisher secrets or scripted routers are used in this build. Test with node tests/live.cjs and PUBLIC_ORIGIN set to the deployment. For verification use the unmodified official checker with the same origin. Claude inference requires a visitor key. A keyless checker run cannot confirm a paid inference.
 
