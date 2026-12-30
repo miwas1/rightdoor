@@ -1,0 +1,30 @@
+name: RightDoor checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm test
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          path: upstream
+          persist-credentials: false
+      - name: Browser and organizer tests
+        env:
+          AGENTIC_WEB_DIR: upstream
+          CHROME: /usr/bin/google-chrome
+        run: |
+          node server.js &
+          curl --retry 5 --retry-connrefused --fail http://localhost:8080/agent-manifest.json
+          npm run browser
+          npm run conformance

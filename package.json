@@ -1,0 +1,20 @@
+{
+  "name": "rightdoor",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node server.js",
+    "browser": "node tests/browser.cjs",
+    "conformance": "node verify.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

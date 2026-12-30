@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 385">
+<defs>
+ <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M0 25L25 0M0 0L25 25" fill="none" stroke="#e0eae4" stroke-width=".8"/></pattern>
+ <pattern id="glass" width="23" height="90" patternUnits="userSpaceOnUse"><rect width="23" height="90" fill="#315568"/><path d="M1 0V90" stroke="#96c0b9" stroke-width="3"/></pattern>
+ <g id="tree"><ellipse cy="3" rx="26" ry="8" fill="#9bc4a9"/><path d="M0 0V-50" stroke="#194a44" stroke-width="5"/><path d="M0-97C-13-98-29-48-23-32Q-18-15 0-15C46-15 14-97 0-97" fill="#429274"/><path d="M0-97Q44-17 0-15Z" fill="#236b58"/></g>
+ <g id="pin"><path d="M0 0Q-19-19-19-31a19 19 0 1 1 38 0Q19-19 0 0" fill="#214fea" stroke="white" stroke-width="3"/><circle cy="-31" r="6" fill="white"/></g>
+</defs>
+<rect width="600" height="385" fill="#dcece1"/>
+<path d="M-50 220L299 44 670 192V351L180 363Z" fill="#f7f5eb"/>
+<path d="M-50 220L299 44 670 192V351L180 363Z" fill="url(#grid)"/>
+<path d="M-30 235L227 355H610" stroke="white" stroke-width="78" fill="none"/>
+<path d="M-30 235L227 355H610" stroke="#bfced2" stroke-width="67" fill="none"/>
+<path d="M-30 235L227 355H610" stroke="white" stroke-dasharray="24 19" stroke-width="3" fill="none"/>
+<use href="#tree" transform="translate(46 194) scale(.82)"/><use href="#tree" x="95" y="171"/>
+<use href="#tree" x="526" y="152"/><use href="#tree" transform="translate(573 193) scale(.7)"/>
+<path d="M112 207L223 261H460L520 232 311 170Z" fill="#b3c5be"/>
+<path d="M115 102L217 152V250L115 202Z" fill="#bc694e"/>
+<path d="M217 152H459V250H217Z" fill="#ea946e"/>
+<path d="M115 102H355L459 152H217Z" fill="#f7c3a2"/>
+<path d="M163 113V73L247 111V153Z" fill="#c37453"/>
+<path d="M247 111H418V153H247Z" fill="#f5b18a"/>
+<path d="M163 73H333L418 111H247Z" fill="#fff2d6"/>
+<path d="M239 179H438V249H239Z" fill="url(#glass)"/>
+<path d="M137 149L194 176V240L137 212Z" fill="#254958"/>
+<path d="M230 166H435L467 183H261Z" fill="#fff6e3"/>
+<path d="M261 183H467V191H261Z" fill="#ba5c40"/>
+<path d="M265 191V254M361 191V254M455 191V254" stroke="#fff3d9" stroke-width="7"/>
+<text x="331" y="137" font-family="sans-serif" text-anchor="middle" font-size="14" font-weight="bold" letter-spacing="3" fill="#52312a">ALDER HALL</text>
+<use href="#tree" x="484" y="255"/><use href="#tree" transform="translate(537 272) scale(.68)"/>
+<path d="M449 340H258L82 255 162 216" stroke="white" stroke-width="12" fill="none" stroke-linejoin="round"/>
+<path d="M449 340H258L82 255 162 216" stroke="#214fea" stroke-width="6" fill="none" stroke-linejoin="round" stroke-dasharray="11 5"/>
+<use href="#pin" x="162" y="216"/>
+<g transform="translate(386 296)"><rect x="0" y="36" width="112" height="16" rx="8" fill="#97aaaa"/><path d="M0 42V25L20 3H98Q107 3 107 11V42Z" fill="#fcfcf7" stroke="#224755" stroke-width="2"/><path d="M9 24L23 8H36V24ZM43 8H70V24H43ZM76 8H100V24H76Z" fill="#34576b"/><path d="M42 32H98" stroke="#214fea" stroke-width="5"/><g fill="white" stroke="#1f354b" stroke-width="6"><circle cx="21" cy="43" r="8"/><circle cx="87" cy="43" r="8"/></g></g>
+<use href="#tree" x="28" y="378"/><use href="#tree" transform="translate(80 401) scale(.8)"/>
+</svg>

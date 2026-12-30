@@ -1,0 +1,2 @@
+RightDoor and Handoff Kit
+Includes Cognizant AI Labs agentic-web reference runtime, action bridge HTML and assistant CSS from https://github.com/cognizant-ai-labs/agentic-web (Apache-2.0). See LICENSE and public/runtime/LICENSE.txt. The site-specific networks, app and action handlers are separate from the vendored runtime.

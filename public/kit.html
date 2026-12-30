@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="/hall.svg" /><title>Handoff Kit · RightDoor</title
+  ><link rel="stylesheet" href="/style.css" />
+  <body>
+    <header>
+      <a href="/" class="brand">← RightDoor</a>
+      <nav>
+        <a href="/kit/index.js" download>Download JS</a
+        ><a href="/kit/schema.json">JSON Schema</a>
+      </nav>
+    </header>
+    <main>
+      <div id="page">
+        <div class="pill">Open source · Apache 2.0</div>
+        <h1>Handoff Kit</h1>
+        <p>
+          Compare an entrance and a vehicle in your browser. Edit any field to
+          see why the match changes.
+        </p>
+        <div class="grid">
+          <div class="box">
+            <h2>Inputs</h2>
+            <label
+              >Vehicle height (cm)<input
+                type="number"
+                id="van"
+                value="245"
+                min="1" /></label
+            ><label
+              >Door clearance (cm)<input
+                type="number"
+                id="door"
+                value="260"
+                min="1" /></label
+            ><label
+              >Step-free path<select id="step">
+                <option>Available</option>
+                <option>Closed</option>
+                <option>Unknown</option>
+              </select></label
+            ><label
+              ><input type="checkbox" id="load" checked /> Passenger loading
+              zone</label
+            >
+          </div>
+          <div class="box" role="status">
+            <h2 id="status"></h2>
+            <div id="checks"></div>
+          </div>
+        </div>
+        <div class="box">
+          <h2>Try this example</h2>
+          <p>
+            Save the module as index.js. Time values are local minutes after
+            midnight on the same day. Vehicle and clearance measurements use
+            centimetres. Missing evidence can never confirm a requirement.
+          </p>
+          <pre id="snippet"></pre>
+          <button id="copy">Copy example</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/play.js"></script>
+  </body>
+</html>

@@ -1,0 +1,131 @@
+{
+  "type": "object",
+  "properties": {
+    "door": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "loading": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "clearance": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "stepFree": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "loading",
+        "clearance",
+        "stepFree"
+      ]
+    },
+    "ride": {
+      "type": "object",
+      "properties": {
+        "height": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "arrival": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1439
+        }
+      },
+      "required": [
+        "height",
+        "arrival"
+      ]
+    },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "by": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "assist": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "stepFree": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "by",
+        "assist",
+        "stepFree"
+      ]
+    },
+    "desk": {
+      "type": "object",
+      "properties": {
+        "staff": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1439
+        },
+        "end": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1439
+        }
+      },
+      "required": [
+        "staff",
+        "start",
+        "end"
+      ]
+    }
+  },
+  "required": [
+    "door",
+    "ride",
+    "needs"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

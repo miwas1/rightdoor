@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="/hall.svg" /><title>
+    RightDoor · Arrival planner</title
+  ><link rel="stylesheet" href="/assistant.css" /><link
+    rel="stylesheet"
+    href="/style.css"
+  />
+  <body>
+    <header></header>
+    <main>
+      <div id="page"></div>
+      <section id="assistant" class="assistant">
+        <h2>Ask the agent</h2>
+        <p>
+          Scripted demo returns current site facts. For conversation choose a
+          model in settings. Messages and tool results go to the selected
+          provider. Use fictional details only.
+        </p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+    <dialog></dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
