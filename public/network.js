@@ -1,3 +1,4 @@
+import {affected,repairs} from '/kit/recover.js'
 import {Engine} from '/runtime/index.js'
 import {roles,urlFor,contact} from '/kit/providers.js'
 import {negotiate} from '/kit/negotiate.js'
@@ -35,11 +36,11 @@ async function discover(id){
  if(!JSON.parse(result.text))throw Error('No partner response')
 }
 const prefs=()=>({budget:$('price').valueAsNumber*100,preference:$('pref').value,by:new Date(Date.now()+86400000).toISOString().slice(0,10)+'T19:10:00Z'})
-async function run(){
+async function run(auto=false){
  const ids=roles.slice(0,$('extra').checked?4:3)
  if(!$('price').value||!$('price').checkValidity())return status('Enter a whole dollar amount from 0 to 500.')
- if(!await ask('Allow this session?',ids.map(urlFor).join(', ')+'. Load their agent networks, read availability and negotiate using your room code, scenario and staff coverage. Check for disruptions while this tab is open. No cost ceiling is shared.'))return
- $('start').disabled=true
+ if(!auto&&!await ask('Allow this session?',ids.map(urlFor).join(', ')+'. Load their agent networks, read availability and negotiate using your room code, scenario and staff coverage. Check for disruptions while this tab is open. No cost ceiling is shared.'))return
+ monitoring=true;$('start').disabled=true
  results.replaceChildren()
  try{
  status('Loading partner networks…')
@@ -51,7 +52,7 @@ async function run(){
  }catch(e){status('Unable to verify. '+e.message);console.error(e)}
  finally{$('start').disabled=false}
 }
-$('start').onclick=run
+$('start').onclick=()=>run()
 for(const id of ['price','pref','extra'])$(id).onchange=()=>results.replaceChildren()
 function render(out){
  status((out.plans.length?out.plans.length+' feasible plans':'No verified plan')+' · Two rounds completed'+(out.truncated?' · Search truncated':''))
@@ -74,7 +75,7 @@ function render(out){
 }
 async function approve(plan){
  if(!await ask('Confirm fictional reservations?',describe(plan.items)+' at '+new Date(plan.start).toISOString()+' for $'+plan.cost/100+'. Approve two-minute holds, confirmation and release of unused holds.'))return
- results.replaceChildren();$('start').disabled=true
+ results.replaceChildren();monitoring=true;$('start').disabled=true
  try{
  saved=await commit(plan,call,[],journal)
  localStorage.setItem(room,JSON.stringify(saved));receipt()
@@ -82,3 +83,24 @@ async function approve(plan){
  }catch(e){status(e.message)}
  finally{$('start').disabled=false}
 }
+let monitoring=false,reading=false,lastEvent=''
+async function watch(){
+ if(!monitoring||reading||document.hidden||!saved.length||$('start').disabled)return
+ reading=true
+ try{
+ const states=await readStates()
+ const broken=affected(saved,states)
+ const event=JSON.stringify(broken.map(x=>[x.issuer,states[x.issuer].revision]))
+ if(broken.length&&event!==lastEvent){
+ lastEvent=event
+ status('Plan changed · '+describe(broken)+'. Checking alternatives…')
+ await run(true)
+ }
+ }catch{lastEvent='';status('Offline or provider unavailable. Last approval needs verification.')}
+ finally{reading=false}
+}
+async function readStates(){return Object.fromEntries(await Promise.all(saved.map(async x=>[x.issuer,await call(x.issuer,'read')])))}
+setInterval(watch,20000)
+document.addEventListener('visibilitychange',watch)
+window.addEventListener('online',watch)
+window.addEventListener('focus',watch)

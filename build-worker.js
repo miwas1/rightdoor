@@ -7,7 +7,7 @@ for(const dir of ['public','kit']){
  for(const file of readdirSync(dir,{recursive:true})){
  if(!/\.(js|mjs|css|json|svg|html|txt)$/.test(file))continue
  const path=dir+'/'+file
- assets[path]=gzipSync(readFileSync(path),{level:9}).toString('base64')
+ assets[path]=file.endsWith('.bundle.js')?[gzipSync(readFileSync(path)).toString('base64')]:readFileSync(path,'utf8')
  }
 }
 const model=source.slice(source.indexOf('const peers'),source.indexOf('createServer(async'))
@@ -26,8 +26,8 @@ const brands=${JSON.stringify((await import('./public/data.js')).brands)}
 const assets=${JSON.stringify(assets)}
 async function readFile(path){
  if(!Object.hasOwn(assets,path))throw Error()
- const bytes=Uint8Array.from(atob(assets[path]),c=>c.charCodeAt(0))
- return new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).text()
+ if(Array.isArray(assets[path]))return new Response(new Response(Uint8Array.from(atob(assets[path][0]),c=>c.charCodeAt(0))).body.pipeThrough(new DecompressionStream('gzip'))).text()
+ return assets[path]
 }
 export default {async fetch(req){
 const origin=new URL(req.url).origin
