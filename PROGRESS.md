@@ -2,7 +2,7 @@
 
 **2026-12-30 UTC · upgrades branch · D1**
 
-**Resume at D1.** Filtered repairs preserve unaffected receipts and release old records after confirmation. See PLAN.md. Keep the MVP available until release.
+**Resume at D1.** Repaired render declaration and added syntax checks before checkpoint pushes. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -26,7 +26,7 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | N1 | 1 · Counteroffers | S1, P1 | Built | Two round offer negotiation and private budget test in tests/negotiate.test.js |
 | N2 | 1 · Approved agreement | N1, P2, S2 | Built | Live capacity race passed and approval flow with reconciliation tests |
 | R1 | 3 · Dependency tracking | N2 | Built | Revision monitoring on focus, reconnect and twenty second polls |
-| R2 | 3 · Replanning | R1 | Built | Filtered repairs preserve unaffected receipts and release old records after confirmation |
+| R2 | 3 · Replanning | R1 | Built | Repaired render declaration and added syntax checks before checkpoint pushes |
 | D1 | 5 · Authorized source | — | Active | Source terms, mappings and freshness policy |
 | D2 | 5 · Live adapter | D1, R1 | Waiting | Live evidence and stale-feed fallback |
 | K2 | 6 · SDK and onboarding | N2 | Waiting | Clean install and fourth partner integration |
@@ -72,3 +72,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · N2 | Live capacity race passed and approval flow with reconciliation tests · npm test passed | R1 |
 | 2026-12-30 | upgrades · R1 | Revision monitoring on focus, reconnect and twenty second polls · npm test passed | R2 |
 | 2026-12-30 | upgrades · R2 | Filtered repairs preserve unaffected receipts and release old records after confirmation · npm test passed | D1 |
+| 2026-12-30 | upgrades · R2 | Repaired render declaration and added syntax checks before checkpoint pushes · npm test passed | D1 |

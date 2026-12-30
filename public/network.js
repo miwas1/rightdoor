@@ -58,11 +58,7 @@ async function run(auto=false){
 }
 $('start').onclick=()=>run()
 for(const id of ['price','pref','extra'])$(id).onchange=()=>results.replaceChildren()
-function const states=await readStates()
- const broken=affected(saved,states)
- const keep=saved.filter(x=>!broken.includes(x))
- out.plans=repairs(out.plans,keep)
- render(out,keep,broken){
+function render(out,keep,broken){
  status((out.plans.length?out.plans.length+' feasible plans':'No verified plan')+' · Two rounds completed'+(out.truncated?' · Search truncated':''))
  if(saved.length)put(results,'p','Keep · '+(describe(keep)||'none')+' / Replace · '+(describe(broken)||'none'))
  const trace=put(results,'details','')
