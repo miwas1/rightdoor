@@ -30,7 +30,7 @@ const links =
     .join("") +
   "</div>";
 $("header").innerHTML =
-  '<a class="brand" href="/"><i>R</i>RightDoor</a><nav><a href="/#partners">Partners</a><a href="/kit.html">Handoff Kit</a><a href="#assistant">Ask agent</a></nav>';
+  '<a class="brand" href="/"><i>R</i>RightDoor</a><nav><a href="/network.html">Live network</a><a href="/#partners">Partners</a><a href="/kit.html">Handoff Kit</a><a href="#assistant">Ask agent</a></nav>';
 const pill = (text) => '<div class="pill">' + text + "</div>";
 const check = (id, text, val) =>
   '<label><input type="checkbox" id="' +

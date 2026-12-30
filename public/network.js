@@ -1,0 +1,84 @@
+import {Engine} from '/runtime/index.js'
+import {roles,urlFor,contact} from '/kit/providers.js'
+import {negotiate} from '/kit/negotiate.js'
+import {commit} from '/kit/commit.js'
+const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
+const domain=location.search.includes('freight')?'freight':'arrival'
+const prefix='net-'+domain,room=localStorage.getItem(prefix)||crypto.randomUUID()
+localStorage.setItem(prefix,room)
+$('key').textContent=room
+for(const id of roles){
+ const a=document.createElement('a')
+ a.href=urlFor(id)+'/operator.html?'+domain;a.textContent=id+' →';a.target='_blank';a.rel='noopener noreferrer';$('partners').append(a)
+}
+$('fresh').onclick=()=>{if(confirm('Leave this demo room? Existing records will expire separately.')){localStorage.removeItem(prefix);location.reload()}}
+const call=(id,op,data)=>contact(id,room,domain,op,data)
+const put=(el,tag,text)=>{const node=document.createElement(tag);node.textContent=text;el.append(node);return node}
+const status=t=>{$('status').textContent=t;$('status').focus()}
+function ask(title,text){
+ $('title').textContent=title;$('question').textContent=text;dialog.returnValue='';dialog.showModal()
+ return new Promise(done=>dialog.onclose=()=>done(dialog.returnValue==='yes'))
+}
+const journal=(records,phase)=>{localStorage.setItem(room+'-journal',JSON.stringify({records,phase}))}
+let saved=JSON.parse(localStorage.getItem(room)||'[]')
+const describe=a=>a.map(x=>x.issuer+' / '+x.resource).join(' · ')
+function receipt(){
+ $('receipt').textContent=saved.length?'Last approved · '+describe(saved):'No confirmed agreement in this room.'
+}
+receipt()
+const results=$('results')
+const engine=new Engine({originUrl:location.origin})
+async function discover(id){
+ const role=id==='shuttle'?'ride':id
+ const peer=await engine.resolveRemote(urlFor(id)+'/'+role+'/'+role,[],null,engine.top.manifest)
+ const {result}=await peer.invoke({user_message:{text:'Read current facts'}},{})
+ if(!JSON.parse(result.text))throw Error('No partner response')
+}
+const prefs=()=>({budget:$('price').valueAsNumber*100,preference:$('pref').value,by:new Date(Date.now()+86400000).toISOString().slice(0,10)+'T19:10:00Z'})
+async function run(){
+ const ids=roles.slice(0,$('extra').checked?4:3)
+ if(!$('price').value||!$('price').checkValidity())return status('Enter a whole dollar amount from 0 to 500.')
+ if(!await ask('Allow this session?',ids.map(urlFor).join(', ')+'. Load their agent networks, read availability and negotiate using your room code, scenario and staff coverage. Check for disruptions while this tab is open. No cost ceiling is shared.'))return
+ $('start').disabled=true
+ results.replaceChildren()
+ try{
+ status('Loading partner networks…')
+ await engine.loadTop()
+ await Promise.all(ids.map(discover))
+ status('Comparing initial offers and counteroffers…')
+ const out=await negotiate(ids,call,prefs())
+ render(out)
+ }catch(e){status('Unable to verify. '+e.message);console.error(e)}
+ finally{$('start').disabled=false}
+}
+$('start').onclick=run
+for(const id of ['price','pref','extra'])$(id).onchange=()=>results.replaceChildren()
+function render(out){
+ status((out.plans.length?out.plans.length+' feasible plans':'No verified plan')+' · Two rounds completed'+(out.truncated?' · Search truncated':''))
+ const trace=put(results,'details','')
+ put(trace,'summary','Review terms and reasons')
+ for(const [i,list] of out.trace.entries()){
+ put(trace,'h3',i?'Round 2 · Alternatives':'Round 1 · Published terms')
+ for(const x of list)put(trace,'p',x.issuer+' · '+x.resource+' · '+x.start.slice(11,16)+'–'+x.end.slice(11,16)+' UTC · $'+x.cents/100+(x.facts.available?'':' · unavailable'))
+ }
+ for(const r of out.rejected)put(trace,'p',(r.items?describe(r.items):'')+' — '+r.reason)
+ const grid=put(results,'div','');grid.className='grid'
+ for(const p of out.plans){
+ const el=put(grid,'article','');el.className='box'
+ const time=new Date(p.start).toISOString().slice(11,16)
+ put(el,'h2',p.point+' · '+time+' UTC · $'+p.cost/100)
+ put(el,'p',describe(p.items));put(el,'p',p.margin+' min to spare · '+p.distance+' m')
+ const button=put(el,'button','Review terms →');button.className='primary'
+ button.onclick=()=>approve(p)
+ }
+}
+async function approve(plan){
+ if(!await ask('Confirm fictional reservations?',describe(plan.items)+' at '+new Date(plan.start).toISOString()+' for $'+plan.cost/100+'. Approve two-minute holds, confirmation and release of unused holds.'))return
+ results.replaceChildren();$('start').disabled=true
+ try{
+ saved=await commit(plan,call,[],journal)
+ localStorage.setItem(room,JSON.stringify(saved));receipt()
+ status('Confirmed by all three providers. Open their consoles to inspect receipts.')
+ }catch(e){status(e.message)}
+ finally{$('start').disabled=false}
+}

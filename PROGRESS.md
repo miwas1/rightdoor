@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · upgrades branch · N2**
+**2026-12-30 UTC · upgrades branch · R1**
 
-**Resume at N2.** Two round offer negotiation and private budget test in tests/negotiate.test.js. See PLAN.md. Keep the MVP available until release.
+**Resume at R1.** Live capacity race passed and approval flow with reconciliation tests. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -24,8 +24,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | P1 | 4 · Separate partner stores | K1 | Built | Four D1 rooms tested via tests/paired.mjs and three staging partner checks passed |
 | P2 | 4 · Holds and confirmation | P1 | Built | Hold, release, replay, expiry and capacity tested in tests/lifecycle.test.js |
 | N1 | 1 · Counteroffers | S1, P1 | Built | Two round offer negotiation and private budget test in tests/negotiate.test.js |
-| N2 | 1 · Approved agreement | N1, P2, S2 | Active | Cross-provider receipts and partial failure test |
-| R1 | 3 · Dependency tracking | N2 | Waiting | Outage, reconnect and stale-event tests |
+| N2 | 1 · Approved agreement | N1, P2, S2 | Built | Live capacity race passed and approval flow with reconciliation tests |
+| R1 | 3 · Dependency tracking | N2 | Active | Outage, reconnect and stale-event tests |
 | R2 | 3 · Replanning | R1 | Waiting | Unchanged receipt IDs and approval replay test |
 | D1 | 5 · Authorized source | — | Ready | Source terms, mappings and freshness policy |
 | D2 | 5 · Live adapter | D1, R1 | Waiting | Live evidence and stale-feed fallback |
@@ -69,3 +69,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · P1 | Four D1 rooms tested via tests/paired.mjs and three staging partner checks passed · npm test passed | P2 |
 | 2026-12-30 | upgrades · P2 | Hold, release, replay, expiry and capacity tested in tests/lifecycle.test.js · npm test passed | N1 |
 | 2026-12-30 | upgrades · N1 | Two round offer negotiation and private budget test in tests/negotiate.test.js · npm test passed | N2 |
+| 2026-12-30 | upgrades · N2 | Live capacity race passed and approval flow with reconciliation tests · npm test passed | R1 |

@@ -18,3 +18,4 @@ async function run(op){
 document.oninput=()=>{$('#toggle').hidden=true}
 $('#open').onclick=()=>run('read')
 $('#toggle').onclick=()=>run('toggle')
+if(location.search.includes('freight'))document.querySelector('select').value='freight'
