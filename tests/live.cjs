@@ -20,10 +20,9 @@ const root =
     });
     await page.screenshot({ path: "/tmp/transit.png" });
 
-    await expect(page.locator("#ns-key")).toHaveCount(1);
-    await expect(page.locator("#ns-router")).toHaveValue(
-      "https://api.anthropic.com/v1",
-    );
+    await expect(page.locator("#ns-input")).toBeEnabled({ timeout: 15000 });
+    await expect(page.locator("body")).not.toContainText("API key required");
+    await expect(page.locator("#ns-router")).toHaveValue(root + "/model");
     await expect(page.locator("#stations h3")).toHaveText([
       "Park Street",
       "South Station",

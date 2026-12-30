@@ -1,3 +1,4 @@
+import { claude, model } from "./claude.js";
 import files from "../dist/live-assets.json" with { type: "json" };
 import { journey } from "./transit.js";
 const description =
@@ -22,9 +23,9 @@ const docs = {
       },
     ],
     llm_router: {
-      base_url: router,
+      base_url: "/model",
       byok_router: router,
-      publisher_funded: false,
+      publisher_funded: true,
       mock: false,
     },
     allowed_peers: [],
@@ -43,7 +44,7 @@ const docs = {
   "links.json": { version: 1, networks: { rightdoor: {} } },
   "rightdoor.network.json": {
     metadata: { description, sample_queries },
-    llm_config: { model_name: "claude-sonnet-4-6" },
+    llm_config: { model_name: model },
     max_steps: 6,
     tools: [
       {
@@ -64,9 +65,15 @@ const docs = {
   },
 };
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const u = new URL(req.url),
       key = u.pathname.slice(1) || "index.html";
+    if (key === "model/chat/completions")
+      return claude(
+        req,
+        env,
+        docs["rightdoor.network.json"].tools[0].instructions,
+      );
     if (!["GET", "HEAD"].includes(req.method))
       return new Response(null, { status: 405 });
     if (key === "api/journey") return journey(u);
@@ -84,6 +91,16 @@ export default {
       "Content-Security-Policy":
         "default-src 'self'; font-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
     };
+    if (key === "agent-manifest.json") {
+      const doc = docs[key];
+      return Response.json(
+        {
+          ...doc,
+          llm_router: { ...doc.llm_router, base_url: u.origin + "/model" },
+        },
+        { headers },
+      );
+    }
     if (Object.hasOwn(docs, key)) return Response.json(docs[key], { headers });
     if (!Object.hasOwn(files, key))
       return new Response("Not found", { status: 404 });
