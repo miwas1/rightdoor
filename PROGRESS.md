@@ -7,7 +7,7 @@
 ## Last known state
 
 - [Public repository](https://github.com/miwas1/rightdoor) on main. Planning commit b6eb5e4. Read the latest history for the tracker commit.
-- [Production implementation](https://github.com/miwas1/rightdoor/commit/7aeb2fd) · [Stage 1 and live browser checks](https://github.com/miwas1/rightdoor/actions/runs/52752434488) · [Report](artifacts/stage1.txt). 115 tests. See RELEASE.md for versions, rollback and limits.
+- [Pre-redesign implementation](https://github.com/miwas1/rightdoor/commit/7aeb2fd) · [Stage 1 and live browser checks](https://github.com/miwas1/rightdoor/actions/runs/52752434488) · [Report](artifacts/stage1.txt). 115 tests. See RELEASE.md for versions, rollback and limits.
 - The local simulation remains available. Connected mode uses separate D1 stores and scripted, two-round negotiation. No real bookings. Human accessibility review and external model testing remain outstanding.
 - GitHub Actions currently checks committed code with npm test and the **already deployed** site with the official checker and browser suite. A green run alone cannot prove a new commit is deployed.
 
@@ -80,3 +80,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · V1 | Staging regression and two-context network suite passed. Versions in RELEASE.md · npm test passed | V2 |
 | 2026-12-30 | main · V2 | Production 4344f45db84e41abb87bdb0b70fc5d01 · live tests and official Stage 1 passed | Entrant recording and Devpost |
 | 2026-12-30 | visual-release · UI | Illustrated planner, shared navigation, arrival and freight comparisons, ranked cards and provider consoles. 115 tests and local browser passed. Staging 84b19a7025374795ac184e3cb8a1ed3a assets matched. | Verify connected flows and publish |
+| 2026-12-30 | visual-release · production | All six deployments in RELEASE.md. Staging passed both browser suites. Production files matched and both scenarios rendered ranked results. | Verify main Actions run |

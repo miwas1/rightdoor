@@ -31,8 +31,14 @@ The solver assumes tomorrow UTC and USD, ranks feasible options lexicographicall
 - All four provider networks passed the official check_partner.mjs with the public coordinator origin. The fourth network is /ride/ride on rightdoor-shuttle. The live feed returned a mapped disruption for WML-0214 facility 51. This result varies with alerts.
 - Staging browser checks retained two of three original confirmation IDs in each recovery. Capacity race testing produced exactly one successful hold. See tests/network.cjs, tests/race.mjs and tests/paired.mjs for the reproducible scenarios.
 
-## Production verification
+## Previous production verification
 
-Cloudflare deployment 4344f45db84e41abb87bdb0b70fc5d01 serves [RightDoor](https://rightdoor.grimp.workers.dev/). The published network.js matched the checkout byte for byte. [Run 52752434488](https://github.com/miwas1/rightdoor/actions/runs/52752434488) tested commit 7aeb2fdb1f98ac788d6d88ee615ef96e76c0080b using [the organizer checker at 7d00d2b](https://github.com/cognizant-ai-labs/agentic-web/tree/7d00d2bb923befe3646601a513a8fcd0c816bb74/conformance). The [report](artifacts/stage1.txt) is the conformance section of the GitHub job log with timestamps removed.
+Cloudflare deployment 4344f45db84e41abb87bdb0b70fc5d01 served [RightDoor](https://rightdoor.grimp.workers.dev/). The published network.js matched the checkout byte for byte. [Run 52752434488](https://github.com/miwas1/rightdoor/actions/runs/52752434488) tested commit 7aeb2fdb1f98ac788d6d88ee615ef96e76c0080b using [the organizer checker at 7d00d2b](https://github.com/cognizant-ai-labs/agentic-web/tree/7d00d2bb923befe3646601a513a8fcd0c816bb74/conformance). The [report](artifacts/stage1.txt) is the conformance section of the GitHub job log with timestamps removed.
 
 The official verdict covers the submission root with scripted inference. Its partner check exercised the consent boundary. Separate connected browser tests exercised actual provider calls, approval, disruption recovery and registration of the fourth provider. Both scenarios preserved two original confirmations. The room isolation checks and concurrent capacity race passed. The screenshots show [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) with fictional data.
+
+## Visual release
+
+Production ab29fa8042554c469ac9ea7ddd090e3f and staging 84b19a7025374795ac184e3cb8a1ed3a use the illustrated planner from 5f8acf8. Provider deployments are ride b6f1a73f38a9416dac0b6c3f4d65aa19, venue aa329f6c7ec146b6b6faf99eb2b48c1b, desk 0731a1f43c844782b7d7a9aab5e3e11c and shuttle ae2522c1de7142c9a2199061f248a986. No data migrations. All five public stylesheets matched the checkout. The previous production coordinator is the rollback target.
+
+Review the [planner](artifacts/planner.png), [arrival comparison](artifacts/arrival.png) and [freight comparison](artifacts/freight.png). The bundled DM Sans font uses the [SIL Open Font License](public/DM-Sans-License.txt).

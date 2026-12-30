@@ -18,6 +18,11 @@ for (const id of ["rightdoor", "venue", "ride", "desk"]) {
     assert.equal(network.tools[0].name, manifest.networks[0].front_man);
     for (const file of [
       "index.html",
+      "design.js",
+      "style.css",
+      "type.css",
+      "panorama.svg",
+      "mark.svg",
       "runtime/index.js",
       "runtime/generated/validation.gen.mjs",
       "bridge/action-bridge.html",
