@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · upgrades branch · F1**
+**2026-12-30 UTC · upgrades branch · F2**
 
-**Resume at F1.** SDK 1.1 clean tarball install, shuttle wizard and fourth provider test. See PLAN.md. Keep the MVP available until release.
+**Resume at F2.** Freight policy rejects low dock and prices alternate lift in shared solver. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -30,8 +30,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | D1 | 5 · Authorized source | — | Built | Qualified MassDOT alerts for Framingham elevator 51 in DATA.md |
 | D2 | 5 · Live adapter | D1, R1 | Built | Station adapter, source credit and mapping tests. Fixed partner JSON array parsing |
 | K2 | 6 · SDK and onboarding | N2 | Built | SDK 1.1 clean tarball install, shuttle wizard and fourth provider test |
-| F1 | 7 · Freight rules | S2, N2 | Active | Shared engine and freight tests |
-| F2 | 7 · Freight workflow | F1, R2 | Waiting | Working second route and recovery recording |
+| F1 | 7 · Freight rules | S2, N2 | Built | Freight policy rejects low dock and prices alternate lift in shared solver |
+| F2 | 7 · Freight workflow | F1, R2 | Active | Working second route and recovery recording |
 | V1 | Release · Staging | R2, D2, K2, F2 | Waiting | QA matrix, candidate revision and rollback version |
 | V2 | Release · Public | V1 | Waiting | Deployment ID, public PASS and submission assets |
 
@@ -76,3 +76,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · D1 | Qualified MassDOT alerts for Framingham elevator 51 in DATA.md · npm test passed | D2 |
 | 2026-12-30 | upgrades · D2 | Station adapter, source credit and mapping tests. Fixed partner JSON array parsing · npm test passed | K2 |
 | 2026-12-30 | upgrades · K2 | SDK 1.1 clean tarball install, shuttle wizard and fourth provider test · npm test passed | F1 |
+| 2026-12-30 | upgrades · F1 | Freight policy rejects low dock and prices alternate lift in shared solver · npm test passed | F2 |

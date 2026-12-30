@@ -21,3 +21,12 @@ test('fourth registered partner offers an earlier $3 ride',async()=>{
 const out=await simulate('arrival',null,undefined,true)
 assert.ok(out.plans.some(p=>p.cost===300&&p.items[0].issuer==='shuttle'))
 })
+import {freight} from '../kit/freight.js'
+test('410 cm trailer requires Garden and backup lift after failure',async()=>{
+ const first=await simulate('freight',null,freight)
+ assert.equal(first.plans[0].point,'Garden')
+ assert.ok(first.rejected.some(p=>p.reason.includes('Trailer clearance')))
+ const next=await simulate('freight','desk',freight)
+ assert.equal(next.plans[0].items[2].resource,'BackupLift')
+ assert.equal(next.plans[0].cost,700)
+})

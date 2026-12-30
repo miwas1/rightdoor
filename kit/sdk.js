@@ -8,3 +8,4 @@ export function inspect(doc,issuer,role){
  const h=doc?.handoff
  return h?.version===1&&h.issuer===issuer&&h.role===role&&Array.isArray(doc.networks)&&doc.networks.some(n=>n.name===role&&n.front_man&&n.hocon==='./'+role+'.network.json')&&doc.actions?.agentTools?.includes('read_'+role)===true
 }
+export {freight} from './freight.js'
