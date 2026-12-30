@@ -46,6 +46,6 @@ Fictional sites with separate manifests, networks and operating records under /v
 
 See SUBMISSION.md and NOTICE. Apache-2.0.
 
-## Earlier simulation results
+## Production verification
 
-The [production transit run](https://github.com/miwas1/rightdoor/actions/runs/52802294647) passed [Stage 1](artifacts/stage1.txt) without a paid model probe. Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.
+The [production transit run](https://github.com/miwas1/rightdoor/actions/runs/52806343118) passed [Stage 1](artifacts/stage1.txt) with a real model request and 125 tests. Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.

@@ -6,6 +6,8 @@ The public site uses the live transit build. All seven earlier simulation upgrad
 
 ## Last known state
 
+- [Hosted Claude verification](https://github.com/miwas1/rightdoor/actions/runs/52806343118) · 125 tests, production browser checks and [official Stage 1 including P2](artifacts/stage1.txt) passed. Production version 2f440f00-91bf-4d87-bc42-f8719701a4b2. The key is encrypted on the production Worker. Earlier keyless reports are historical.
+
 - [Live transit production check](https://github.com/miwas1/rightdoor/actions/runs/52802294647) passed Stage 1 with the paid probe skipped. Follow-up deployment 43f8ead12bca4e909f4fc108effbbb90 corrected the Framingham facilities ID and chat panel sizing. Check GitHub Actions for the latest public run. The following visual and simulation notes are historical.
 
 - [Visual release 49b1528](https://github.com/miwas1/rightdoor/commit/49b1528) · [Stage 1 and full production run](https://github.com/miwas1/rightdoor/actions/runs/52799236733) · [Current report](artifacts/stage1.txt). Deployment ab29fa8042554c469ac9ea7ddd090e3f.
@@ -91,3 +93,4 @@ gh run list --limit 3
 | 2026-12-30 | main · transit follow-up | [Initial live pass](https://github.com/miwas1/rightdoor/actions/runs/52802294647). Verified both elevators in the parent station directory, keyboard chat and panel sizing. 122 tests passed. | Verify paid Claude inference when authorized credentials are available |
 | 2026-12-30 | hosted-claude · production | Converted the Worker binding to encrypted secret_text in place. Rate limits active. Local two-step browser adapter passed, 125 tests passed. First live request returned 502. | Diagnose provider response and verify P2 |
 | 2026-12-30 | hosted-claude · 2f440f0091bf4d87bc42f8719701a4b2 | Manual redirect handling fixed upstream fetch. Both anonymous smoke test requests returned 200 and Claude described the live elevator outages. | Verify official P2 and overall PASS |
+| 2026-12-30 | hosted-claude · verified | [Official PASS](https://github.com/miwas1/rightdoor/actions/runs/52806343118) including P2 and P3. The main workflow now requires an explicit model pass. | Entrant review and recording |

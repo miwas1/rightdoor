@@ -14,8 +14,8 @@ PASS    M2 manifest.cors: Other sites can read agent-manifest.json (CORS) (§3.2
 PASS    M3 manifest.networks: The manifest lists each network's name, front_man and hocon (§3.3)
           Lists rightdoor (front_man rightdoor_guide, hocon ./rightdoor.network.json).
 PASS    M4 manifest.router: The manifest names a default or BYOK LLM router (§3.3, §4)
-          Default router: https://api.anthropic.com/v1.
-          INFO: Neither publisher_funded nor mock is set, so the reference runtime asks the visitor for their own key before it calls the default router.
+          Default router: https://rightdoor.grimp.workers.dev/model.
+          INFO: The site pays for the default model (publisher_funded), so a visitor needs no key.
 PASS    M5 manifest.peer_policy: The manifest states a peer policy (§3.3)
           The manifest lists no partner origin, so the reference runtime calls a partner only through a named link: at the address bound to it, or one the visitor enters.
 PASS    L1 links.read: links.json, when published, is public JSON (§3.3)
@@ -52,11 +52,11 @@ PASS    R1 runtime.reference: How the reference runtime would run the network (n
 
 Page check: https://rightdoor.grimp.workers.dev/ (Chrome/159.0.8154.58, the reference layout)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
-          The page made 4 model requests for api.anthropic.com with the instructions of rightdoor_guide, and it ran the tool the check asked for. The check's script stood in for the model.
+          The page made 4 model requests for rightdoor.grimp.workers.dev with the instructions of rightdoor_guide, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with the reference runtime's layout.
-          INFO: The check typed its key in the AI model settings, as a visitor would.
-INFO    P2 page.model: A real model accepts the page's request (§3, §6)
-          The check skipped the real model request, since CONFORMANCE_ANTHROPIC_API_KEY is not set, so it didn't confirm that Anthropic accepts the page's requests.
+          INFO: The site pays for its model (publisher_funded), so the check typed no key.
+PASS    P2 page.model: A real model accepts the page's request (§3, §6)
+          https://rightdoor.grimp.workers.dev answered 200 to the page's request, sent unchanged, since the site runs its own router.
 PASS    P3 page.grounded: The agents call a grounded capability (§6)
           website_read_journey was offered to rightdoor_guide, called, and its result came back.
 INFO    P4 page.asks: The page asks before an action marked irreversible (§3.1)
@@ -64,6 +64,6 @@ INFO    P4 page.asks: The page asks before an action marked irreversible (§3.1)
 PASS    P5 page.partner: The page asks before it contacts a partner (§3.2, §4)
           No partner.
 PASS    P6 page.key: The visitor's key goes only to the model router (§4)
-          The check's key went only to the model router (api.anthropic.com), and the page sent no provider a key of its own.
+          The check typed no key, and the page sent no provider a key of its own.
 
-Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (no key was set), so it didn't confirm that a real model accepts the page's requests.
+Result: PASS. The files and the page meet the Stage 1 criteria.
