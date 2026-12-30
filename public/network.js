@@ -119,3 +119,15 @@ setInterval(watch,20000)
 document.addEventListener('visibilitychange',watch)
 window.addEventListener('online',watch)
 window.addEventListener('focus',watch)
+let timer
+$('live').onclick=async()=>{
+ clearTimeout(timer)
+ $('feed').textContent='Checking MassDOT…'
+ try{
+ const result=await (await fetch('/station.json')).json()
+ const age=Date.now()-result.observed
+ $('feed').textContent=!result.observed?'Unavailable':age>300000?'Stale':result.status+' · Retrieved '+new Date(result.observed).toUTCString()+(result.updated?' · Source updated '+new Date(result.updated).toUTCString():'')
+ if(age>=0&&age<300000)timer=setTimeout(()=>$('feed').textContent='Stale · refresh the feed',300000-age)
+ }catch{$('feed').textContent='Unavailable'}
+}
+$('replay').onclick=()=>{clearTimeout(timer);$('feed').textContent='Synthetic replay · Elevator 51 out of service. Path needs an alternative.'}

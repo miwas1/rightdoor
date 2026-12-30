@@ -1,8 +1,10 @@
+import {alerts} from './feed.js'
 import base from '../dist/worker.mjs'
 import {exchange} from './exchange.js'
 import {roles,coordinators,urlFor} from '../kit/providers.js'
 export default {async fetch(req,env){
  const url=new URL(req.url),id=env.ROLE
+ if(url.pathname==='/station.json')return alerts()
  if(id&&roles.includes(id)){
  if(url.pathname==='/exchange')return exchange(req,env.DB,id)
  if(url.pathname==='/')return Response.redirect(url.origin+'/operator.html',302)
