@@ -86,41 +86,61 @@ async function get(path, ttl) {
     return null;
   }
 }
-async function stop(key) {
+// MBTA stop queries can omit elevator closures listed by activity.
+export function combineAlerts(key, local, access) {
+  const relevant = (access?.data || []).filter((a) =>
+    a.attributes.informed_entity?.some((e) => e.stop === key),
+  );
+  const all = [...relevant, ...(local?.data || [])];
+  return [...new Map(all.map((a) => [a.id, a])).values()];
+}
+async function stop(key, accessFeed) {
   const filter = "?filter%5Bstop%5D=" + key;
-  const [s, e, l, p] = await Promise.all([
+  const [s, e, l, p, access] = await Promise.all([
     get("stops/" + key, 3600),
     get("facilities" + filter, 3600),
     get("alerts" + filter, 45),
     get("predictions" + filter + "&include=trip,stop&sort=departure_time", 15),
+    accessFeed,
   ]);
-  const alerts =
-    l?.data
-      .filter((t) => active(t, Date.now()))
-      .map((t) => ({
-        routes: [
-          ...new Set(
-            (t.attributes.informed_entity || [])
-              .map((e) => e.route)
-              .filter(Boolean),
-          ),
-        ],
-        effect: t.attributes.effect,
-        header: t.attributes.header,
-        updated: t.attributes.updated_at,
-      })) ?? null;
+  const alerts = combineAlerts(key, l, access)
+    .filter((t) => active(t, Date.now()))
+    .map((t) => ({
+      routes: [
+        ...new Set(
+          (t.attributes.informed_entity || [])
+            .map((e) => e.route)
+            .filter(Boolean),
+        ),
+      ],
+      effect: t.attributes.effect,
+      header: t.attributes.header,
+      guidance:
+        t.attributes.effect === "ELEVATOR_CLOSURE"
+          ? t.attributes.description
+          : undefined,
+      updated: t.attributes.updated_at,
+    }));
   return {
     details: {
       id: key,
       name: stations[key],
       boarding: s?.data.attributes.wheelchair_boarding ?? 0,
       address: s?.data.attributes.address,
+      coordinates:
+        s &&
+        [s.data.attributes.latitude, s.data.attributes.longitude].every(
+          Number.isFinite,
+        )
+          ? [s.data.attributes.latitude, s.data.attributes.longitude]
+          : null,
       elevators:
         e?.data
           .filter((t) => t.attributes.type === "ELEVATOR")
           .map((t) => t.attributes.long_name) ?? null,
       alerts,
-      alertsAt: l?.at,
+      alertsComplete: Boolean(l && access),
+      alertsAt: Math.min(l?.at ?? Infinity, access?.at ?? Infinity),
       predictionsAt: p?.at,
     },
     p,
@@ -138,7 +158,8 @@ export async function journey(url) {
       { error: "Select two different supported stations." },
       { status: 400 },
     );
-  const [a, b] = await Promise.all([stop(from), stop(to)]);
+  const access = get("alerts?filter%5Bactivity%5D=USING_WHEELCHAIR", 45);
+  const [a, b] = await Promise.all([stop(from, access), stop(to, access)]);
   const now = Date.now();
   const trips = a.p && b.p ? matchTrips(a.p, b.p, now) : null;
   return Response.json(

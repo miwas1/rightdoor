@@ -44,3 +44,16 @@
     justify-content: center;
   }
 }
+#notice {
+  margin: 26px 0;
+}
+#plan p {
+  margin-top: 20px;
+}
+#stations .warning {
+  margin: 12px 0;
+}
+#stations details + a {
+  display: inline-block;
+  margin-top: 14px;
+}

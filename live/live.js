@@ -56,14 +56,18 @@ function panel(s) {
   add(
     el,
     "p",
-    !s.alerts
-      ? "Alert feed unavailable"
+    !s.alertsComplete
+      ? "Alert coverage incomplete. Check official alerts before travel."
       : s.alerts.length
         ? "Active alerts · " + time(s.alertsAt)
         : "No active alerts returned · " + time(s.alertsAt),
   );
-  for (const alert of s.alerts || [])
-    add(el, "p", alert.header).className = "warning";
+  for (const alert of s.alerts || []) {
+    const warning = add(el, "div", "");
+    warning.className = "warning";
+    add(warning, "strong", alert.header);
+    if (alert.guidance) add(warning, "p", alert.guidance);
+  }
   if (s.elevators?.length) {
     const d = add(el, "details", "");
     add(d, "summary", s.elevators.length + " elevator locations");
@@ -120,11 +124,11 @@ async function check(refresh = false) {
     const best = filtered?.[0];
     const issues = stops.some(
       (s) =>
-        !s.alerts ||
+        !s.alertsComplete ||
         s.boarding !== 1 ||
         s.alerts.some(
           (a) =>
-            !a.routes.length ||
+            !a.routes?.length ||
             a.effect === "ELEVATOR_CLOSURE" ||
             filtered?.some((t) => a.routes.includes(t.route)),
         ),
@@ -187,6 +191,19 @@ async function check(refresh = false) {
           "/line";
       }
     }
+    if (data.from.coordinates && data.to.coordinates) {
+      const directions = add(out, "p", "");
+      const map = add(directions, "a", "Open this trip in Google Maps ↗");
+      map.href =
+        "https://www.google.com/maps/dir/?" +
+        new URLSearchParams({
+          api: "1",
+          origin: data.from.coordinates.join(","),
+          destination: data.to.coordinates.join(","),
+          travelmode: "transit",
+        });
+      add(directions, "small", " · Check step-free routing in Maps.");
+    }
     expiry = setTimeout(() => {
       out.replaceChildren();
       $("stations").replaceChildren();
@@ -194,9 +211,11 @@ async function check(refresh = false) {
         "Results expired. Check trains again for current conditions.";
     }, 90000);
   } catch {
-    if (n === version)
+    if (n === version) {
+      clear();
       $("notice").textContent =
         "Cannot reach transit data. Check the official MBTA links below.";
+    }
   } finally {
     if (n === version) schedule();
   }

@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · main · Visual release and all seven demo upgrades verified**
+**2026-12-30 UTC · Live MBTA release**
 
-**Resume with entrant review.** Rehearse SUBMISSION.md using the connected simulation. Record a personal browser walkthrough, upload the public video and complete Devpost. No submission was made. For changes, start from main and follow RELEASE.md. Run the public checker again after any deployment.
+The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is configured for direct BYOK. No private API keys were available to verify a paid completion. Final submission and entrant video remain open.
 
 ## Last known state
 
@@ -85,3 +85,4 @@ gh run list --limit 3
 | 2026-12-30 | visual-release · production | All six deployments in RELEASE.md. Staging passed both browser suites. Production files matched and both scenarios rendered ranked results. | Verify main Actions run |
 | 2026-12-30 | main · visual release verified | [Run 52799236733](https://github.com/miwas1/rightdoor/actions/runs/52799236733) passed Stage 1, 115 tests, both recovery scenarios, fourth provider, race and isolation. All four check_partner runs passed separately. | Entrant recording and Devpost |
 | 2026-12-30 | live-transit · preview | Separate public build with direct Claude BYOK, 20 MBTA stations, prediction matching and alert feeds. 120 tests passed. No operator credentials or hosted Claude key supplied. | Verify preview and Stage 1 |
+| 2026-12-30 | live-transit · production | 121 tests passed. Matched deployed live files and verified Framingham elevator 50 and 51 disruptions, Park Street train predictions and six elevator locations. Deployment 0d830a7c6b1346568ba6b62bbff17cbd. | Main workflow verification |

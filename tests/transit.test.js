@@ -78,3 +78,15 @@ test("Only distinct known stations may reach the upstream feed", async () => {
       400,
     );
 });
+import { combineAlerts } from "../workers/transit.js";
+test("Include activity-only elevator closures once, exclude other stations", () => {
+  const elevator = {
+    id: "51",
+    attributes: { informed_entity: [{ stop: "WML-0214", facility: "51" }] },
+  };
+  const feed = { data: [elevator] };
+  assert.deepEqual(combineAlerts("WML-0214", { data: [] }, feed), [elevator]);
+  assert.deepEqual(combineAlerts("WML-0214", feed, feed), [elevator]);
+  assert.deepEqual(combineAlerts("place-pktrm", null, feed), []);
+  assert.deepEqual(combineAlerts("WML-0214", feed, null), [elevator]);
+});

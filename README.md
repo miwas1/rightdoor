@@ -2,17 +2,23 @@
 
 [Resume development and track progress](PROGRESS.md) · [Seven-upgrade implementation plan](PLAN.md)
 
-[Live planner](https://rightdoor.grimp.workers.dev/) · [Kit playground](https://rightdoor.grimp.workers.dev/kit.html) · [Public checks](https://github.com/miwas1/rightdoor/actions)
+[Live planner](https://rightdoor.grimp.workers.dev/) · [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) · [Public checks](https://github.com/miwas1/rightdoor/actions)
 
-[Live negotiation](https://rightdoor.grimp.workers.dev/network.html) · [Freight](https://rightdoor.grimp.workers.dev/network.html?freight) · [Deployment, tests and limits](RELEASE.md)
+Select a pair of Greater Boston stations. RightDoor compares direct trips by predicted arrival, shows wheelchair boarding information and checks both service alerts and accessibility disruptions. Use the automatic refresh option to follow changes while the tab is visible. The app never books a journey or guarantees an accessible path.
 
-Try the connected simulation to negotiate terms across independently deployed Workers, approve reservations and recover from a disruption. The original browser-local planner remains at the root. Both modes use fictional services.
+## Live service
 
-## Release build
+Run `npm ci`, `npm test` and `node build-live.mjs` with Node 24. Upload `dist/live.mjs` as the coordinator Worker. This standalone entry point excludes the simulation, its model endpoint and its test providers. The browser calls the same-origin journey API. See [data coverage](DATA.md) and [deployment](RELEASE.md).
 
-Run npm ci and node bundle.mjs. Upload dist/edge.js using the bindings in RELEASE.md. Keep the previous version available for rollback.
+The assistant uses the organizer runtime. Select Anthropic in AI model settings and provide your own key there to use Claude Sonnet 4.6. API fees may apply. RightDoor never needs your key on its server. The journey planner works without AI. Run `PUBLIC_ORIGIN=https://rightdoor.grimp.workers.dev node tests/live.cjs` with Chromium for the live browser checks. The official checker needs CONFORMANCE_ANTHROPIC_API_KEY for a paid model probe.
 
-## Run
+## Separate staging simulation
+
+[Negotiation](https://rightdoor-stage.grimp.workers.dev/network.html) · [Freight](https://rightdoor-stage.grimp.workers.dev/network.html?freight) · [Handoff Kit lab](https://rightdoor-stage.grimp.workers.dev/kit.html)
+
+The seven-upgrade prototype uses fictional providers. Build with node bundle.mjs and upload dist/edge.js only to staging and provider Workers with the bindings in RELEASE.md.
+
+## Local simulation
 
 Run `npm start` and open http://localhost:8080/ using that exact hostname. For another hostname set PUBLIC_ORIGIN to the canonical origin without a path. Never put keys in that value. Use a clean browser profile with local storage enabled. Partner pages must share one origin and browser profile. Switch profiles to simulate a second visitor.
 
@@ -40,6 +46,6 @@ Fictional sites with separate manifests, networks and operating records under /v
 
 See SUBMISSION.md and NOTICE. Apache-2.0.
 
-## Public test results
+## Earlier simulation results
 
 [Release checks](https://github.com/miwas1/rightdoor/actions/runs/52752434488) passed 115 automated tests and the [official Stage 1 check](artifacts/stage1.txt). Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.

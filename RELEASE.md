@@ -1,12 +1,20 @@
-# Connected demo release
+# Live transit release
+
+Production deployment 0d830a7c6b1346568ba6b62bbff17cbd on rightdoor.grimp.workers.dev serves the live MBTA planner. Preview deployment a41ac1ec7f634bef8c1bcc127498ab35 on rightdoor-transit.grimp.workers.dev passed both browser scans. The previous coordinator deployment ab29fa8042554c469ac9ea7ddd090e3f runs the fictional simulation. Rolling back to it would restore fictional content.
+
+Build production and transit preview with node build-live.mjs and upload dist/live.mjs as a Worker module with compatibility date 2025-09-01. No partner databases, publisher secrets or scripted routers are used in this build. Test with node tests/live.cjs and PUBLIC_ORIGIN set to the deployment. For verification use the unmodified official checker with the same origin. Claude inference requires a visitor key. A keyless checker run cannot confirm a paid inference.
+
+The following notes cover the separate staging simulation and its release history. Keep that build off the production coordinator.
+
+## Staging simulation
 
 ## Workflows
 
-Open [Live negotiation](https://rightdoor.grimp.workers.dev/network.html). Approve the named partner reads. The coordinator runs three published networks in the visitor's browser using the official runtime. Each action bridge identifies its provider, exchange endpoint, supported scenarios and round limit. The coordinator checks this against its approved destinations. Separate Worker endpoints generate deterministic terms from provider state. The second round requests alternate terms with a staff coverage flag. Neither private budget nor preferences leave the solver. No paid model is necessary. Optional conversational AI on the home page is separate.
+Open [Live negotiation](https://rightdoor-stage.grimp.workers.dev/network.html). Approve the named partner reads. The coordinator runs three published networks in the visitor's browser using the official runtime. Each action bridge identifies its provider, exchange endpoint, supported scenarios and round limit. The coordinator checks this against its approved destinations. Separate Worker endpoints generate deterministic terms from provider state. The second round requests alternate terms with a staff coverage flag. Neither private budget nor preferences leave the solver. No paid model is necessary. Optional conversational AI on the home page is separate.
 
 Select an offer to approve temporary holds and confirmation. Pair the venue console using the code under Operations in a different browser. Take West offline. On focus, reconnect or the next 20-second poll, the planner offers a replacement. Approve Garden. The carrier and escort records stay in place. If no replacement is possible, the user can inspect the checks. Start a fresh room for a different trip. Closing the page stops monitoring.
 
-For [freight](https://rightdoor.grimp.workers.dev/network.html?freight) use the desk console instead. A 410 cm trailer needs Garden and an active forklift. On loss of equipment the second round offers a $2 backup. The only domain-specific feasibility policy is kit/freight.js. Both scenarios share validation, ranking, holds, approval and recovery. In [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html), check and add the preapproved shuttle to see an extra $3 offer. For the separate station panel see [data terms](DATA.md).
+For [freight](https://rightdoor-stage.grimp.workers.dev/network.html?freight) use the desk console instead. A 410 cm trailer needs Garden and an active forklift. On loss of equipment the second round offers a $2 backup. The only domain-specific feasibility policy is kit/freight.js. Both scenarios share validation, ranking, holds, approval and recovery. In [Handoff Kit](https://rightdoor-stage.grimp.workers.dev/kit.html), check and add the preapproved shuttle to see an extra $3 offer. For the separate station panel see [data terms](DATA.md).
 
 ## Deployment
 
