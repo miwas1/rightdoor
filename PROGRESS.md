@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**Updated 2026-12-30 UTC · Planning complete · 0 of 7 upgrades verified**
+**2026-12-30 UTC · upgrades branch · S1**
 
-**Resume at K1.** No upgrade code has been started. The live MVP remains the fallback. Start by reading [PLAN.md](PLAN.md), kit/index.js, kit/schema.json and tests/kit.test.js. Write a valid versioned ride offer fixture and invalid cases for expiry, missing units and malformed prices. Add validation without changing assess(). Run npm test. Finish the remaining K1 message types before marking K1 complete.
+**Resume at S1.** Versioned messages and expiry fixtures in kit/contracts.js. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -18,8 +18,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 
 | ID | Upgrade and deliverable | Needs | State | Evidence or next proof |
 | --- | --- | --- | --- | --- |
-| K1 | 6 · Versioned contracts | — | Ready | Schema fixtures and compatibility tests |
-| S1 | 2 · Feasible plans | K1 | Waiting | Boundary and impossible-trip tests |
+| K1 | 6 · Versioned contracts | — | Built | Versioned messages and expiry fixtures in kit/contracts.js |
+| S1 | 2 · Feasible plans | K1 | Active | Boundary and impossible-trip tests |
 | S2 | 2 · Ranked alternatives | S1 | Waiting | Exhaustive oracle and stable ordering |
 | P1 | 4 · Separate partner stores | K1 | Waiting | Two paired devices, isolated sessions, three origin checks |
 | P2 | 4 · Holds and confirmation | P1 | Waiting | Race, expiry and lost-response tests |
@@ -63,3 +63,4 @@ gh run list --limit 3
 | --- | --- | --- | --- |
 | 2026-12-30 | main · baseline c65bc8a | Public MVP passed official Stage 1 and live journey tests | Preserve baseline |
 | 2026-12-30 | main · plan b6eb5e4 | Seven upgrades mapped to 14 implementation checkpoints and two release checks | K1 ride offer fixtures |
+| 2026-12-30 | upgrades · K1 | Versioned messages and expiry fixtures in kit/contracts.js · npm test passed | S1 |

@@ -1,0 +1,44 @@
+{
+  "valid": {
+    "version": 1,
+    "type": "offer",
+    "messageId": "m",
+    "correlationId": "c",
+    "issuer": "ride",
+    "resource": "van",
+    "revision": 0,
+    "issued": "2026-12-30T12:00:00.000Z",
+    "expires": "2026-12-30T12:10:00.000Z",
+    "zone": "America/New_York",
+    "start": "2026-12-30T12:00:00.000Z",
+    "end": "2026-12-30T12:10:00.000Z",
+    "cents": 0,
+    "currency": "USD",
+    "units": "cm/m",
+    "point": "West",
+    "role": "ride",
+    "facts": {
+      "height": 245
+    }
+  },
+  "invalid": [
+    {
+      "units": null
+    },
+    {
+      "expires": "2026-12-30T12:00:00.000Z"
+    },
+    {
+      "cents": 0.5
+    },
+    {
+      "zone": "bad"
+    },
+    {
+      "units": "ft"
+    },
+    {
+      "cents": -1
+    }
+  ]
+}

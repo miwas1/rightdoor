@@ -1,0 +1,101 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "type": {
+      "enum": [
+        "offer",
+        "counteroffer",
+        "hold",
+        "commitment",
+        "disruption"
+      ]
+    },
+    "messageId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "correlationId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "issuer": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "resource": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "issued": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "zone": {
+      "type": "string"
+    },
+    "start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "currency": {
+      "const": "USD"
+    },
+    "units": {
+      "const": "cm/m"
+    },
+    "point": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+    },
+    "role": {
+      "enum": [
+        "ride",
+        "venue",
+        "desk"
+      ]
+    },
+    "facts": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "type",
+    "messageId",
+    "correlationId",
+    "issuer",
+    "resource",
+    "revision",
+    "issued",
+    "expires",
+    "zone",
+    "start",
+    "end",
+    "cents",
+    "currency",
+    "units",
+    "point",
+    "role",
+    "facts"
+  ]
+}
