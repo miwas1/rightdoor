@@ -12,6 +12,10 @@ Four independently hosted providers publish browser-executable networks. The pla
 
 [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) lets a developer check and enable a preapproved fourth provider. [Freight](https://rightdoor.grimp.workers.dev/network.html?freight) uses the same machinery to handle an oversized trailer and unavailable forklift. A separate panel uses MassDOT data to check one real station elevator. The feed never controls a fictional venue.
 
+## Validation
+
+The public release passed the official Stage 1 checker and 115 automated tests. In separate live browser tests, each recovery retained two existing confirmation IDs. These results cover simulated partner workflows. We have not measured outcomes for real riders. [Verification report](https://github.com/miwas1/rightdoor/blob/main/RELEASE.md)
+
 ## Recording outline for the entrant
 
 - 0–12 seconds. Show the 7:05 problem and the published sites.

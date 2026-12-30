@@ -30,3 +30,9 @@ The solver assumes tomorrow UTC and USD, ranks feasible options lexicographicall
 - Staging deployment 58bdb5ea839e47a49932a3c026be9298. Provider deployments ride 62a65ed1b0b4427cadd5003db3faf523, venue ac66ae03d7224d3ca3acb17a7aa2c5de, desk da90d839bdbc4717878f618ae54ba244, shuttle 3e937c961d4a4e589bbb44d50a4614c3.
 - All four provider networks passed the official check_partner.mjs with the public coordinator origin. The fourth network is /ride/ride on rightdoor-shuttle. The live feed returned a mapped disruption for WML-0214 facility 51. This result varies with alerts.
 - Staging browser checks retained two of three original confirmation IDs in each recovery. Capacity race testing produced exactly one successful hold. See tests/network.cjs, tests/race.mjs and tests/paired.mjs for the reproducible scenarios.
+
+## Production verification
+
+Cloudflare deployment 4344f45db84e41abb87bdb0b70fc5d01 serves [RightDoor](https://rightdoor.grimp.workers.dev/). The published network.js matched the checkout byte for byte. [Run 52752434488](https://github.com/miwas1/rightdoor/actions/runs/52752434488) tested commit 7aeb2fdb1f98ac788d6d88ee615ef96e76c0080b using [the organizer checker at 7d00d2b](https://github.com/cognizant-ai-labs/agentic-web/tree/7d00d2bb923befe3646601a513a8fcd0c816bb74/conformance). The [report](artifacts/stage1.txt) is the conformance section of the GitHub job log with timestamps removed.
+
+The official verdict covers the submission root with scripted inference. Its partner check exercised the consent boundary. Separate connected browser tests exercised actual provider calls, approval, disruption recovery and registration of the fourth provider. Both scenarios preserved two original confirmations. The room isolation checks and concurrent capacity race passed. The screenshots show [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) with fictional data.

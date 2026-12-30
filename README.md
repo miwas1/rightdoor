@@ -39,3 +39,7 @@ Install development dependencies with npm ci. Run npm test. With the website run
 Fictional sites with separate manifests, networks and operating records under /venue/, /ride/ and /desk/. The shared approved plan is a single browser-local record, not a remote transaction. All same-origin scripts share a trust boundary. Do not enter real personal data. Chat sends messages and tool results to the active provider. The scripted endpoint processes requests in memory. Site state and receipts can be cleared with Reset demo. Use runtime settings to clear any saved provider profile. Foreign sites can read public artifacts but the action bridge only permits this origin. This demo checks selected constraints only. It cannot certify accessibility, reserve a vehicle or dispatch staff. Real deployment for transit operations would require authenticated partner APIs, verified data, freshness guarantees, reliable transactional writes, user research and a privacy review.
 
 See SUBMISSION.md and NOTICE. Apache-2.0.
+
+## Public test results
+
+[Release checks](https://github.com/miwas1/rightdoor/actions/runs/52752434488) passed 115 automated tests and the [official Stage 1 check](artifacts/stage1.txt). Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.
