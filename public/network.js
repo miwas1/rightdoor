@@ -81,7 +81,17 @@ async function discover(id) {
     { user_message: { text: "Read current facts" } },
     {},
   );
-  if (!JSON.parse(result.text)) throw Error("No partner response");
+  const policy = JSON.parse(result.text);
+  if (
+    policy.issuer !== id ||
+    policy.role !== role ||
+    policy.exchange !== urlFor(id) + "/exchange" ||
+    policy.version !== 1 ||
+    policy.rounds !== 2 ||
+    !policy.scenarios?.includes(domain)
+  )
+    throw Error("Unverified capability for " + id);
+  return policy;
 }
 const prefs = () => ({
   policy: domain === "freight" ? freight : undefined,
@@ -115,9 +125,13 @@ async function run(auto = false) {
     status("Loading partner networks…");
     engine = new Engine({ originUrl: location.origin });
     await engine.loadTop();
-    await Promise.all(ids.map(discover));
+    const providers = await Promise.all(ids.map(discover));
     status("Comparing initial offers and counteroffers…");
-    const out = await negotiate(ids, call, prefs());
+    const out = await negotiate(
+      providers.map((x) => x.issuer),
+      call,
+      prefs(),
+    );
     const states = await readStates();
     const broken = affected(saved, states);
     const keep = saved.filter((x) => !broken.includes(x));
@@ -141,6 +155,14 @@ function render(out, keep, broken) {
       " · Two rounds completed" +
       (out.truncated ? " · Search truncated" : ""),
   );
+  if (out.plans.length)
+    put(
+      results,
+      "p",
+      domain === "arrival"
+        ? "West normally closes before the 19:05 ride. Compare an extension with an escort, an earlier ride and Garden. Only feasible options appear below."
+        : "The 410 cm trailer exceeds West’s 380 cm clearance. Garden allows 450 cm.",
+    );
   if (saved.length)
     put(
       results,

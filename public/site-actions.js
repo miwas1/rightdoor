@@ -1,3 +1,4 @@
+import { roles, urlFor } from "/kit/providers.js";
 import { snapshot } from "/data.js";
 const id =
   new URL(import.meta.url).pathname
@@ -27,6 +28,20 @@ export function registerActions(actions) {
       properties: {},
       additionalProperties: false,
     },
-    execute: () => ({ facts: snapshot(id) }),
+    execute: () => {
+      const issuer = roles.find((k) => urlFor(k) === location.origin);
+      if (issuer && location.pathname.includes("/bridge/"))
+        return {
+          facts: {
+            issuer,
+            role: id,
+            exchange: location.origin + "/exchange",
+            version: 1,
+            rounds: 2,
+            scenarios: ["arrival", "freight"],
+          },
+        };
+      return { facts: snapshot(id) };
+    },
   });
 }

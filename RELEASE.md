@@ -1,0 +1,32 @@
+# Connected demo release
+
+## Workflows
+
+Open [Live negotiation](https://rightdoor.grimp.workers.dev/network.html). Approve the named partner reads. The coordinator runs three published networks in the visitor's browser using the official runtime. Each action bridge identifies its provider, exchange endpoint, supported scenarios and round limit. The coordinator checks this against its approved destinations. Separate Worker endpoints generate deterministic terms from provider state. The second round requests alternate terms with a staff coverage flag. Neither private budget nor preferences leave the solver. No paid model is necessary. Optional conversational AI on the home page is separate.
+
+Select an offer to approve temporary holds and confirmation. Pair the venue console using the code under Operations in a different browser. Take West offline. On focus, reconnect or the next 20-second poll, the planner offers a replacement. Approve Garden. The carrier and escort records stay in place. If no replacement is possible, the user can inspect the checks. Start a fresh room for a different trip. Closing the page stops monitoring.
+
+For [freight](https://rightdoor.grimp.workers.dev/network.html?freight) use the desk console instead. A 410 cm trailer needs Garden and an active forklift. On loss of equipment the second round offers a $2 backup. The only domain-specific feasibility policy is kit/freight.js. Both scenarios share validation, ranking, holds, approval and recovery. In [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html), check and add the preapproved shuttle to see an extra $3 offer. For the separate station panel see [data terms](DATA.md).
+
+## Deployment
+
+Use Node 24, npm ci and node bundle.mjs. The upload is dist/edge.js as a Worker ES module with compatibility date 2025-09-01. The Node server and Dockerfile serve the original local simulation. Connected mode requires Workers. Deploying only dist/worker.mjs omits provider routes and cross-origin policies.
+
+The coordinator is rightdoor on grimp.workers.dev. Staging is rightdoor-stage. Each provider rightdoor-{ride,venue,desk,shuttle} has a separate D1 database of the same name. Apply workers/001.sql once per DB. Bind it as DB and set ROLE to the suffix. Coordinators have neither binding. For other hostnames, update kit/providers.js, public/site-actions.js and browser tests. Ship providers first, then staging, then the coordinator. No schema changes to the baseline are required. Restore the earlier Worker version if a release fails. Keep D1 tables intact.
+
+## Verification
+
+Run npm test, node tests/paired.mjs, node tests/race.mjs and node tests/network.cjs. The last three use disposable live simulations. The browser test defaults to staging and accepts PUBLIC_ORIGIN and CHROME. It uses isolated contexts, Escape cancellation, receipt identity checks, mobile width assertions, axe scans and a fourth-provider registration. Use npm run browser for the original demo. The public workflow uses the unmodified upstream checker against the submission root. A release passes only when the intended deployment was served.
+
+## Operational limits
+
+All provider transactions are fictional. Pairing is by possession of a random room code. Treat it as private. It permits simulation edits, not access to a real organization. The same room code goes to each selected provider. Rooms expire for access 24 hours after the first provider write. Expired data may remain in D1 until maintenance. Browser records remain until site storage is cleared. Never supply personal details. Concurrency control uses conditional D1 writes. Provider confirmations are separate transactions. A network loss can leave partial results. Check consoles before trying again. Capacity is per room. No background service runs after closing the page.
+
+The solver assumes tomorrow UTC and USD, ranks feasible options lexicographically with a 500-combination cap, and only considers published prices and terms. Privacy and accessibility testing with real users, screen-reader testing by a human and live external LLM testing remain outstanding. Automated checks alone cannot establish real-world safety or full accessibility.
+
+## Release evidence, December 30
+
+- Previous production version 5943f4ce-7529-41f9-8cc4-1d0e4ef610a7. It uses local state and ignores the new tables. Roll back the coordinator to that version if necessary.
+- Staging deployment 58bdb5ea839e47a49932a3c026be9298. Provider deployments ride 62a65ed1b0b4427cadd5003db3faf523, venue ac66ae03d7224d3ca3acb17a7aa2c5de, desk da90d839bdbc4717878f618ae54ba244, shuttle 3e937c961d4a4e589bbb44d50a4614c3.
+- All four provider networks passed the official check_partner.mjs with the public coordinator origin. The fourth network is /ride/ride on rightdoor-shuttle. The live feed returned a mapped disruption for WML-0214 facility 51. This result varies with alerts.
+- Staging browser checks retained two of three original confirmation IDs in each recovery. Capacity race testing produced exactly one successful hold. See tests/network.cjs, tests/race.mjs and tests/paired.mjs for the reproducible scenarios.

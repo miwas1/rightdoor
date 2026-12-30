@@ -161,7 +161,7 @@ function partner() {
 function home() {
   page.innerHTML =
     pill("Accessible arrival planner") +
-    '<h1>Find the right entrance.</h1><p>Check your ride, the path to your seat and on-site assistance together.</p><div class="grid"><div class="box"><h2>Your journey</h2>' +
+    '<h1>Find the right entrance.</h1><p>Check your ride, the path to your seat and on-site assistance together.</p><p><a href="/network.html"><strong>Try live negotiation →</strong></a> &nbsp; Compare offers across independent demo providers or use the local planner below.</p><div class="grid"><div class="box"><h2>Your journey</h2>' +
     select(
       "by",
       "Arrive at Alder Hall by",

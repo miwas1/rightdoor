@@ -25,6 +25,7 @@ jobs:
           PUBLIC_ORIGIN: https://rightdoor.grimp.workers.dev
           CHROME: /usr/bin/google-chrome
         run: |
+          git -C upstream rev-parse HEAD
           node upstream/conformance/check_site.mjs "$PUBLIC_ORIGIN/" | tee stage1.txt
         shell: bash
       - uses: actions/upload-artifact@v4
@@ -38,3 +39,12 @@ jobs:
           PUBLIC_ORIGIN: https://rightdoor.grimp.workers.dev
           CHROME: /usr/bin/google-chrome
         run: npm run browser
+      - name: Connected recovery, fourth provider and accessibility
+        if: github.ref == 'refs/heads/main'
+        env:
+          PUBLIC_ORIGIN: https://rightdoor.grimp.workers.dev
+          CHROME: /usr/bin/google-chrome
+        run: |
+          node tests/network.cjs
+          node tests/race.mjs
+          node tests/paired.mjs
