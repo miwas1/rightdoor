@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · upgrades branch · S1**
+**2026-12-30 UTC · upgrades branch · S2**
 
-**Resume at S1.** Versioned messages and expiry fixtures in kit/contracts.js. See PLAN.md. Keep the MVP available until release.
+**Resume at S2.** Hard constraints and boundary tests in kit/planner.js. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -19,8 +19,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | ID | Upgrade and deliverable | Needs | State | Evidence or next proof |
 | --- | --- | --- | --- | --- |
 | K1 | 6 · Versioned contracts | — | Built | Versioned messages and expiry fixtures in kit/contracts.js |
-| S1 | 2 · Feasible plans | K1 | Active | Boundary and impossible-trip tests |
-| S2 | 2 · Ranked alternatives | S1 | Waiting | Exhaustive oracle and stable ordering |
+| S1 | 2 · Feasible plans | K1 | Built | Hard constraints and boundary tests in kit/planner.js |
+| S2 | 2 · Ranked alternatives | S1 | Active | Exhaustive oracle and stable ordering |
 | P1 | 4 · Separate partner stores | K1 | Waiting | Two paired devices, isolated sessions, three origin checks |
 | P2 | 4 · Holds and confirmation | P1 | Waiting | Race, expiry and lost-response tests |
 | N1 | 1 · Counteroffers | S1, P1 | Waiting | Round trace and privacy assertions |
@@ -64,3 +64,4 @@ gh run list --limit 3
 | 2026-12-30 | main · baseline c65bc8a | Public MVP passed official Stage 1 and live journey tests | Preserve baseline |
 | 2026-12-30 | main · plan b6eb5e4 | Seven upgrades mapped to 14 implementation checkpoints and two release checks | K1 ride offer fixtures |
 | 2026-12-30 | upgrades · K1 | Versioned messages and expiry fixtures in kit/contracts.js · npm test passed | S1 |
+| 2026-12-30 | upgrades · S1 | Hard constraints and boundary tests in kit/planner.js · npm test passed | S2 |
