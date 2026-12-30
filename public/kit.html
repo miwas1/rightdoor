@@ -17,7 +17,29 @@
       <div id="page">
         <div class="pill">Open source · Apache 2.0</div>
         <h1>Handoff Kit</h1>
-        <section class="box"><h2>Connect a provider</h2><p>Check the operator-approved shuttle partner. This reads its public manifest only. Adding it lets you compare a $3 early ride with Fleetline’s $8 option.</p><label>Partner endpoint<select id="partner"><option>https://rightdoor-shuttle.grimp.workers.dev/ride/agent-manifest.json</option></select></label><button id="validate">Check manifest</button> <button hidden id="register">Add to planner</button><p id="validation" role="status"></p><a href="/kit/example.js" download>Example module</a> · <a href="/kit/contract.schema.json">Message schema</a> · <a href="https://github.com/miwas1/rightdoor/tree/main/kit">SDK source</a></section><br>
+        <section class="box">
+          <h2>Connect a provider</h2>
+          <p>
+            Check the operator-approved shuttle partner. This reads its public
+            manifest only. Adding it lets you compare a $3 early ride with
+            Fleetline’s $8 option.
+          </p>
+          <label
+            >Partner endpoint<select id="partner">
+              <option>
+                https://rightdoor-shuttle.grimp.workers.dev/ride/agent-manifest.json
+              </option>
+            </select></label
+          ><button id="validate">Check manifest</button>
+          <button hidden id="register">Add to planner</button>
+          <p id="validation" role="status"></p>
+          <a href="/kit/example.js" download>Example module</a> ·
+          <a href="/kit/contract.schema.json">Message schema</a> ·
+          <a href="https://github.com/miwas1/rightdoor/tree/main/kit"
+            >SDK source</a
+          >
+        </section>
+        <br />
         <p>
           Compare an entrance and a vehicle in your browser. Edit any field to
           see why the match changes.

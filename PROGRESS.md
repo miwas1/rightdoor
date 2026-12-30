@@ -1,8 +1,8 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · upgrades branch · F2**
+**2026-12-30 UTC · upgrades branch · V1**
 
-**Resume at F2.** Freight policy rejects low dock and prices alternate lift in shared solver. See PLAN.md. Keep the MVP available until release.
+**Resume at V1.** Freight scenario wired to shared agreement flow at /network.html?freight. See PLAN.md. Keep the MVP available until release.
 
 ## Last known state
 
@@ -31,8 +31,8 @@ Use Ready, Waiting, Active, Blocked, Built and Verified. Waiting means dependenc
 | D2 | 5 · Live adapter | D1, R1 | Built | Station adapter, source credit and mapping tests. Fixed partner JSON array parsing |
 | K2 | 6 · SDK and onboarding | N2 | Built | SDK 1.1 clean tarball install, shuttle wizard and fourth provider test |
 | F1 | 7 · Freight rules | S2, N2 | Built | Freight policy rejects low dock and prices alternate lift in shared solver |
-| F2 | 7 · Freight workflow | F1, R2 | Active | Working second route and recovery recording |
-| V1 | Release · Staging | R2, D2, K2, F2 | Waiting | QA matrix, candidate revision and rollback version |
+| F2 | 7 · Freight workflow | F1, R2 | Built | Freight scenario wired to shared agreement flow at /network.html?freight |
+| V1 | Release · Staging | R2, D2, K2, F2 | Active | QA matrix, candidate revision and rollback version |
 | V2 | Release · Public | V1 | Waiting | Deployment ID, public PASS and submission assets |
 
 ## Resume in a fresh session
@@ -77,3 +77,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · D2 | Station adapter, source credit and mapping tests. Fixed partner JSON array parsing · npm test passed | K2 |
 | 2026-12-30 | upgrades · K2 | SDK 1.1 clean tarball install, shuttle wizard and fourth provider test · npm test passed | F1 |
 | 2026-12-30 | upgrades · F1 | Freight policy rejects low dock and prices alternate lift in shared solver · npm test passed | F2 |
+| 2026-12-30 | upgrades · F2 | Freight scenario wired to shared agreement flow at /network.html?freight · npm test passed | V1 |

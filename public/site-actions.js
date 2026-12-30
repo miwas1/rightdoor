@@ -13,7 +13,14 @@ export function registerActions(actions) {
       " operating conditions and facts. Time values in minutes after midnight, clearance in cm.",
     effect: "read",
     ...(location.pathname.includes("/bridge/")
-      ? { availability: "bridge", callerOrigins: [location.origin,"https://rightdoor.grimp.workers.dev","https://rightdoor-stage.grimp.workers.dev"] }
+      ? {
+          availability: "bridge",
+          callerOrigins: [
+            location.origin,
+            "https://rightdoor.grimp.workers.dev",
+            "https://rightdoor-stage.grimp.workers.dev",
+          ],
+        }
       : {}),
     inputSchema: {
       type: "object",

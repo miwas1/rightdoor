@@ -32,14 +32,25 @@ $("copy").onclick = async () => {
   }
 };
 render();
-import {inspect} from '/kit/sdk.js'
-$('validate').onclick=async()=>{
- $('register').hidden=true
- try{
- const doc=await (await fetch($('partner').value,{credentials:'omit',redirect:'error'})).json()
- if(!inspect(doc,'shuttle','ride'))throw Error()
- $('register').hidden=false
- $('validation').textContent='Shuttle · v1 ride agent · Offers, holds and confirmation. The planner requests approval before sending your room code.'
- }catch{$('validation').textContent='Unable to verify this provider.'}
-}
-$('register').onclick=()=>{localStorage.setItem('extraProvider','shuttle');location.assign('/network.html')}
+import { inspect } from "/kit/sdk.js";
+$("validate").onclick = async () => {
+  $("register").hidden = true;
+  try {
+    const doc = await (
+      await fetch($("partner").value, {
+        credentials: "omit",
+        redirect: "error",
+      })
+    ).json();
+    if (!inspect(doc, "shuttle", "ride")) throw Error();
+    $("register").hidden = false;
+    $("validation").textContent =
+      "Shuttle · v1 ride agent · Offers, holds and confirmation. The planner requests approval before sending your room code.";
+  } catch {
+    $("validation").textContent = "Unable to verify this provider.";
+  }
+};
+$("register").onclick = () => {
+  localStorage.setItem("extraProvider", "shuttle");
+  location.assign("/network.html");
+};

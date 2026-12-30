@@ -1,15 +1,95 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/hall.svg"><link rel="stylesheet" href="/style.css"><title>RightDoor · Live network</title>
-<header><a class="brand" href="/">← RightDoor</a><nav><a href="/network.html">Arrival</a><a href="/network.html?freight">Freight</a><a href="/kit.html">Handoff Kit</a></nav></header>
-<main id="page"><div class="pill">Connected simulation · Independent providers</div>
-<h1>Can the doors stay open?</h1><p id="story">Tomorrow at Alder Hall. Your van arrives at 19:05 UTC, five minutes after West closes. Ask for extra time, an earlier ride or a different entrance.</p>
-<div class="grid"><div class="box"><h2>Your priorities</h2>
-<label>Maximum extra cost in USD · kept on device<input id="price" type="number" min="0" max="500" step="1" value="10"></label>
-<label>Rank by<select id="pref"><option value="cost">Lowest price</option><option value="start">Earliest arrival</option><option value="distance">Shortest path</option></select></label>
-<label><input id="extra" type="checkbox"> Include the fourth shuttle provider</label>
-<button class="primary" id="start">Review partner access →</button></div>
-<div class="box"><h2>Operations</h2><p>These fictional services share a private demo room for 24 hours. Pair a second browser using the room code. Anyone with it can edit the simulation.</p><details><summary>Pair a device or simulate an outage</summary><p>Copy this code into a provider console. At the venue, take the West elevator out of service.</p><code id="key"></code><div class="links" id="partners"></div></details>
-<p id="receipt"></p><button id="fresh">Start new room</button></div></div>
-<p tabindex="-1" role="status" id="status"></p><div id="results"></div>
-<section class="box"><div class="pill">Separate station example</div><h2>Framingham · Elevator 51</h2><p>Waverly Street to pedestrian bridge. Data provided by MassDOT. Independent demonstration, no guarantee of access. Unrelated to your demo plan.</p><button id="live">Read live alerts</button> <button id="replay">Replay sample</button><p role="status" id="feed"></p><a href="https://www.mbta.com/alerts">Official alerts →</a></section>
-<dialog><form method="dialog"><h2 id="title"></h2><p id="question"></p><button value="cancel">Cancel</button><button class="primary" value="yes">Approve</button></form></dialog>
-</main><script type="module" src="/network.js"></script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><link rel="icon" href="/hall.svg" /><link
+    rel="stylesheet"
+    href="/style.css"
+  /><title>RightDoor · Live network</title>
+  <header>
+    <a class="brand" href="/">← RightDoor</a>
+    <nav>
+      <a href="/network.html">Arrival</a
+      ><a href="/network.html?freight">Freight</a
+      ><a href="/kit.html">Handoff Kit</a>
+    </nav>
+  </header>
+  <main id="page">
+    <div class="pill">Connected simulation · Independent providers</div>
+    <h1>Can the doors stay open?</h1>
+    <p id="story">
+      Tomorrow at Alder Hall. Your van arrives at 19:05 UTC, five minutes after
+      West closes. Ask for extra time, an earlier ride or a different entrance.
+    </p>
+    <div class="grid">
+      <div class="box">
+        <h2>Your priorities</h2>
+        <label
+          >Maximum extra cost in USD · kept on device<input
+            id="price"
+            type="number"
+            min="0"
+            max="500"
+            step="1"
+            value="10"
+        /></label>
+        <label
+          >Rank by<select id="pref">
+            <option value="cost">Lowest price</option>
+            <option value="start">Earliest arrival</option>
+            <option value="distance">Shortest path</option>
+          </select></label
+        >
+        <label
+          ><input id="extra" type="checkbox" /> Include the fourth shuttle
+          provider</label
+        >
+        <button class="primary" id="start">Review partner access →</button>
+      </div>
+      <div class="box">
+        <h2>Operations</h2>
+        <p>
+          These fictional services share a private demo room for 24 hours. Pair
+          a second browser using the room code. Anyone with it can edit the
+          simulation.
+        </p>
+        <details>
+          <summary>Pair a device or simulate an outage</summary>
+          <p>
+            Copy this code into a provider console. At the venue, take the West
+            elevator out of service.
+          </p>
+          <code id="key"></code>
+          <div class="links" id="partners"></div>
+        </details>
+        <p id="receipt"></p>
+        <button id="fresh">Start new room</button>
+      </div>
+    </div>
+    <p tabindex="-1" role="status" id="status"></p>
+    <div id="results"></div>
+    <section class="box">
+      <div class="pill">Separate station example</div>
+      <h2>Framingham · Elevator 51</h2>
+      <p>
+        Waverly Street to pedestrian bridge. Data provided by MassDOT.
+        Independent demonstration, no guarantee of access. Unrelated to your
+        demo plan.
+      </p>
+      <button id="live">Read live alerts</button>
+      <button id="replay">Replay sample</button>
+      <p role="status" id="feed"></p>
+      <a href="https://www.mbta.com/alerts">Official alerts →</a>
+    </section>
+    <dialog>
+      <form method="dialog">
+        <h2 id="title"></h2>
+        <p id="question"></p>
+        <button value="cancel">Cancel</button
+        ><button class="primary" value="yes">Approve</button>
+      </form>
+    </dialog>
+  </main>
+  <script type="module" src="/network.js"></script>
+</html>
