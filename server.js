@@ -159,7 +159,7 @@ createServer(async (req, res) => {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "*",
       "Content-Security-Policy":
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+        "default-src 'self'; font-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
     });
     res.end(typeof body === "object" ? JSON.stringify(body) : body);
   };

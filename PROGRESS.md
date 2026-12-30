@@ -79,3 +79,4 @@ gh run list --limit 3
 | 2026-12-30 | upgrades · F2 | Freight scenario wired to shared agreement flow at /network.html?freight · npm test passed | V1 |
 | 2026-12-30 | upgrades · V1 | Staging regression and two-context network suite passed. Versions in RELEASE.md · npm test passed | V2 |
 | 2026-12-30 | main · V2 | Production 4344f45db84e41abb87bdb0b70fc5d01 · live tests and official Stage 1 passed | Entrant recording and Devpost |
+| 2026-12-30 | visual-release · UI | Illustrated planner, shared navigation, arrival and freight comparisons, ranked cards and provider consoles. 115 tests and local browser passed. Staging 84b19a7025374795ac184e3cb8a1ed3a assets matched. | Verify connected flows and publish |

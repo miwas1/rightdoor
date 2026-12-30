@@ -1,3 +1,4 @@
+import { header, icon } from "/design.js";
 import { Engine, boot } from "/runtime/index.js";
 import { brands, defaults, snapshot } from "/data.js";
 import { assess } from "/kit/index.js";
@@ -22,6 +23,7 @@ const links =
         '<a href="/' +
         id +
         '/" target="_blank" rel="noopener"><span>→</span>' +
+        icon({ ride: "freight", desk: "desk", venue: "venue" }[id]) +
         brands[id] +
         "<small>" +
         ["Entrances & lifts", "Vehicle & arrival", "Staff availability"][i] +
@@ -29,8 +31,7 @@ const links =
     )
     .join("") +
   "</div>";
-$("header").innerHTML =
-  '<a class="brand" href="/"><i>R</i>RightDoor</a><nav><a href="/network.html">Live network</a><a href="/#partners">Partners</a><a href="/kit.html">Handoff Kit</a><a href="#assistant">Ask agent</a></nav>';
+$("header").innerHTML = header();
 const pill = (text) => '<div class="pill">' + text + "</div>";
 const check = (id, text, val) =>
   '<label><input type="checkbox" id="' +
@@ -160,14 +161,21 @@ function partner() {
 }
 function home() {
   page.innerHTML =
-    pill("Accessible arrival planner") +
-    '<h1>Find the right entrance.</h1><p>Check your ride, the path to your seat and on-site assistance together.</p><p><a href="/network.html"><strong>Try live negotiation →</strong></a> &nbsp; Compare offers across independent demo providers or use the local planner below.</p><div class="grid"><div class="box"><h2>Your journey</h2>' +
+    `<section class="hero"><div class="intro">
+<div class="pill">Accessible arrival planner</div>
+<h1>Find the right<br><em>entrance.</em></h1>
+<p>Match your ride to a step-free entrance and arrange help when you arrive.</p>
+<a class="launch" href="/network.html">${icon("live")} Try live negotiation ${icon("arrow")}</a></div>
+<div class="scene"><img src="/panorama.svg" alt="A van pulls up beside the ramp to Alder Hall"><div class="ticket">${icon("venue")} Alder Hall <span>7:30 PM show</span></div></div></section>
+<section class="box journey"><div class="row"><h2>${icon("route")} Your journey</h2><span class="tag">Local demo</span></div>
+<div class="controls"><div>` +
     select(
       "by",
       "Arrive at Alder Hall by",
       [1130, 1140, 1160].map((m) => [m, clock(m)]),
       1140,
     ) +
+    "</div><div>" +
     select(
       "mode",
       "Getting there",
@@ -177,12 +185,12 @@ function home() {
       ],
       "van",
     ) +
+    '</div><div class="needs">' +
     check("step", "I need a step-free path", true) +
     check("help", "Meet me at the entrance", true) +
+    "</div>" +
     primary("go", "Check my journey") +
-    '</div><div class="box map"><img src="/hall.svg" alt="Illustration of a van and a side entrance at Alder Hall"><div class="caption">' +
-    pill("Fictional venue · Demo only") +
-    '<h2>Alder Hall</h2><p>Evening performance · 7:30 PM &nbsp; / &nbsp; 3 entrances</p></div></div></div><p id="receipt"></p><div role="status" tabindex="-1" id="result"></div><div class="row" id="partners"><h2>Partner sites</h2><button id="reset">Reset demo</button></div><p>Try switching off the West elevator at Alder Hall, then recheck your journey. Each site opens in a new tab.</p>' +
+    '</div></section><p id="receipt"></p><div role="status" tabindex="-1" id="result"></div><div class="row" id="partners"><h2>Partner sites</h2><button id="reset">Reset demo</button></div><p>Test a disruption. Turn off the West elevator at Alder Hall, then recheck your journey.</p>' +
     links;
   showReceipt();
   $("#go").onclick = run;

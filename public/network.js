@@ -1,3 +1,4 @@
+import { icon } from "/design.js";
 import { freight } from "/kit/freight.js";
 import { affected, repairs } from "/kit/recover.js";
 import { Engine } from "/runtime/index.js";
@@ -15,6 +16,14 @@ if (domain === "freight") {
     "Enter the room code in the desk console to take the forklift offline.";
   document.querySelector("section").hidden = true;
 }
+const comparison = document.createElement("div");
+comparison.className = "comparison";
+const cargo = domain === "freight";
+comparison.innerHTML = `
+<div>${icon("venue")}West ${cargo ? "bay" : "closes"}<strong>${cargo ? "380 cm" : "19:00"}</strong></div>
+<b>${cargo ? "30 cm over" : "5 min late"}</b>
+<div>${icon(cargo ? "freight" : "clock")}${cargo ? "Trailer" : "Van arrives"}<strong>${cargo ? "410 cm" : "19:05"}</strong></div>`;
+$("story").after(comparison);
 $("extra").checked = localStorage.getItem("extraProvider") === "shuttle";
 const prefix = "net-" + domain,
   room = localStorage.getItem(prefix) || crypto.randomUUID();
@@ -203,6 +212,13 @@ function render(out, keep, broken) {
   for (const p of out.plans) {
     const el = put(grid, "article", "");
     el.className = "box";
+    put(
+      el,
+      "span",
+      grid.children.length === 1
+        ? "Top match"
+        : "Option " + grid.children.length,
+    ).className = "pill";
     const time = new Date(p.start).toISOString().slice(11, 16);
     put(el, "h2", p.point + " · " + time + " UTC · $" + p.cost / 100);
     put(el, "p", describe(p.items));
