@@ -100,3 +100,25 @@ test("Use Framingham parent station for facilities and retain alerts issued agai
   };
   assert.deepEqual(combineAlerts("WML-0214", null, { data: [item] }), [item]);
 });
+test("Harvard to Kendall uses the arrival stop, never a different platform or headsign", () => {
+  const origin = feed(1),
+    arrival = feed(2);
+  arrival.data[0].relationships.stop = { data: { id: "70071" } };
+  arrival.included.push({
+    id: "70072",
+    type: "stop",
+    attributes: { platform_name: "Alewife" },
+  });
+  assert.equal(matchTrips(origin, arrival, 0)[0].arrivalPlatform.name, null);
+  arrival.included.push({
+    id: "70071",
+    type: "stop",
+    attributes: { platform_name: "Ashmont/Braintree" },
+  });
+  const t = matchTrips(origin, arrival, 0)[0];
+  assert.deepEqual(t.arrivalPlatform, {
+    stopId: "70071",
+    name: "Ashmont/Braintree",
+  });
+  assert.equal(t.departurePlatform.name, null);
+});

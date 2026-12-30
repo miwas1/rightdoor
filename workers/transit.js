@@ -1,5 +1,14 @@
 import { stations } from "../live/stations.js";
 const id = (item, rel) => item.relationships?.[rel]?.data?.id;
+function platform(feed, prediction) {
+  const stopId = id(prediction, "stop");
+  const stop =
+    stopId && feed.included?.find((s) => s.type === "stop" && s.id === stopId);
+  return {
+    stopId: stopId || null,
+    name: stop?.attributes?.platform_name?.trim() || null,
+  };
+}
 export function matchTrips(start, end, now) {
   const trips = new Map(
     (start.included || [])
@@ -37,6 +46,8 @@ export function matchTrips(start, end, now) {
       return [
         {
           trip,
+          departurePlatform: platform(start, t),
+          arrivalPlatform: platform(end, a),
           route: id(t, "route"),
           toward: t.attributes.trip_headsign || info.headsign,
           leave,
@@ -97,13 +108,18 @@ export function combineAlerts(key, local, access) {
   const all = [...relevant, ...(local?.data || [])];
   return [...new Map(all.map((a) => [a.id, a])).values()];
 }
-async function stop(key, accessFeed) {
+async function stop(key, accessFeed, predictions = true) {
   const filter = "?filter%5Bstop%5D=" + stationId(key);
   const [s, e, l, p, access] = await Promise.all([
     get("stops/" + stationId(key), 3600),
     get("facilities" + filter, 3600),
     get("alerts" + filter, 45),
-    get("predictions" + filter + "&include=trip,stop&sort=departure_time", 15),
+    predictions
+      ? get(
+          "predictions" + filter + "&include=trip,stop&sort=departure_time",
+          15,
+        )
+      : null,
     accessFeed,
   ]);
   const alerts = combineAlerts(key, l, access)
@@ -168,6 +184,21 @@ export async function journey(url) {
   const trips = a.p && b.p ? matchTrips(a.p, b.p, now) : null;
   return Response.json(
     { checked: now, from: a.details, to: b.details, trips },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function facilities(url) {
+  const key = url.searchParams.get("station");
+  if (!Object.hasOwn(stations, key))
+    return Response.json({ error: "Unsupported station" }, { status: 400 });
+  const { details } = await stop(
+    key,
+    get("alerts?filter%5Bactivity%5D=USING_WHEELCHAIR", 45),
+    false,
+  );
+  return Response.json(
+    { ...details, checked: Date.now() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

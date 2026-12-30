@@ -19,26 +19,36 @@ export function registerActions(actions) {
         name
           ? Object.keys(stations).find((k) => stations[k] === name)
           : document.getElementById(field)?.value;
-      const from = key(input.from, "from") || "place-pktrm",
-        to = key(input.to, "to") || "place-sstat";
-      const r = await fetch(
-        "/api/journey?" + new URLSearchParams({ from, to }),
-      );
-      if (!r.ok) return { error: "Choose two different listed stations." };
-      const data = await r.json();
+      const from = key(input.from, "from"),
+        to = key(input.to, "to");
+      if (!from || !to || from === to)
+        return { error: "Choose two different supported stations." };
+      const { check } = await import("/live.js");
+      document.getElementById("from").value = from;
+      document.getElementById("to").value = to;
+      const data = await check();
+      if (!data)
+        return {
+          error:
+            "Journey unavailable or superseded. Do not infer any conditions.",
+        };
+      // The directory lists every elevator. Never turn it into a trip-specific exit.
+      for (const stop of [data.from, data.to]) {
+        stop.elevatorCount = stop.elevators?.length ?? null;
+        delete stop.elevators;
+        for (const a of stop.alerts) delete a.guidance;
+      }
       const time = (t) =>
         new Date(t).toLocaleString("en-US", { timeZone: "America/New_York" });
       return {
         ...data,
         checked: time(data.checked),
         trips:
-          data.trips
-            ?.slice(0, 5)
-            .map((t) => ({
-              ...t,
-              leave: time(t.leave),
-              reach: time(t.reach),
-            })) ?? null,
+          data.trips?.slice(0, 5).map((t) => ({
+            ...t,
+            leave: time(t.leave),
+            reach: time(t.reach),
+          })) ?? null,
       };
     },
   });

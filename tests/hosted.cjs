@@ -19,7 +19,7 @@ const { chromium, expect } = require("@playwright/test");
       "What are the current elevator alerts at Framingham for a trip to South Station? Please name both stations.",
     );
     await p.click("#ns-send");
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 4; i++) {
       await expect
         .poll(() => calls.length, { timeout: 48000 })
         .toBeGreaterThan(i);
@@ -32,7 +32,8 @@ const { chromium, expect } = require("@playwright/test");
       const text = await r.text();
       expect(text).toContain("claude-sonnet-4-6");
       expect(text).toContain("msg_");
-      if (!i) expect(text).toContain("website_read_journey");
+      if (!i) expect(text).toContain("access_advisor");
+      else if (i === 1) expect(text).toContain("website_read_journey");
       else expect(r.request().postDataJSON().messages.at(-1).role).toBe("tool");
     }
     await expect(p.locator("#ns-msgs .bot").last()).toContainText(

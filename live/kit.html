@@ -18,7 +18,8 @@
     <div class="box">
       <h2>Use the journey API</h2>
       <p>
-        Choose two identifiers from the
+        Browser apps can fetch this public read-only endpoint across origins
+        without credentials. Choose two identifiers from the
         <a href="/stations.js">station directory</a>. Times are Unix
         milliseconds. A null feed means the information could not be retrieved.
         An empty list means no matches were returned.
@@ -27,7 +28,9 @@
         >Read Park Street to South Station →</a
       >
       <p>
-        Check <code>boarding</code> at each station. Only 1 indicates accessible
+        Use <code>arrivalPlatform.name</code> and
+        <code>departurePlatform.name</code> only when present. Check
+        <code>boarding</code> at each station. Only 1 indicates accessible
         boarding in the station directory. Verify all alerts and the actual
         pathway separately.
       </p>

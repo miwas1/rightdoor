@@ -18,7 +18,7 @@ $("page").innerHTML = `<section class="hero"><div class="intro">
 <p>Compare direct trains, check elevator alerts and find station entrances before you leave.</p>
 <a class="launch" href="#plan">Check my journey →</a></div>
 <div class="scene"><img src="/panorama.svg" alt="Illustration of a ramp leading into a transit station"><div class="ticket">Greater Boston <span>MassDOT</span></div></div></section>
-<form class="box journey" id="plan"><div class="row"><h2>Your journey</h2><span class="tag">Eastern time</span></div>
+<form class="box journey" id="plan" tabindex="-1"><div class="row"><h2>Your journey</h2><span class="tag">Eastern time</span></div>
 <div class="controls"><label>From<select id="from">${options}</select></label><label>To<select id="to">${options}</select></label>
 <div><label><input id="step" type="checkbox" checked> Accessible trains only</label>
 <label><input id="watch" type="checkbox"> Refresh every minute</label></div>
@@ -88,6 +88,7 @@ let version = 0,
   timer,
   expiry;
 function clear() {
+  $("evidence").hidden = true;
   clearTimeout(expiry);
   clearTimeout(timer);
   $("results").replaceChildren();
@@ -98,7 +99,7 @@ function schedule() {
   if ($("watch").checked && !document.hidden)
     timer = setTimeout(() => check(true), 60000);
 }
-async function check(refresh = false) {
+export async function check(refresh = false) {
   const n = ++version;
   const from = $("from").value,
     to = $("to").value;
@@ -125,6 +126,36 @@ async function check(refresh = false) {
       (t) => !$("step").checked || t.accessible === true,
     );
     const best = filtered?.[0];
+    const evidence = $("evidence");
+    evidence.replaceChildren();
+    add(
+      evidence,
+      "strong",
+      data.from.name +
+        " → " +
+        data.to.name +
+        " · " +
+        time(data.checked) +
+        " ET",
+    );
+    add(
+      evidence,
+      "p",
+      best
+        ? "Earliest arrival at " +
+            time(best.reach) +
+            " · " +
+            (best.arrivalPlatform?.name
+              ? "Arrival platform: " + best.arrivalPlatform.name
+              : "Arrival platform unverified")
+        : "No matched departure. Platform unverified.",
+    );
+    add(
+      evidence,
+      "small",
+      "Station alerts do not establish which exit you need. Confirm the step-free path with MBTA.",
+    );
+    evidence.hidden = false;
     const issues = stops.some(
       (s) =>
         !s.alertsComplete ||
@@ -177,6 +208,16 @@ async function check(refresh = false) {
           i === 0 ? "Earliest arrival" : "Alternative " + i,
         ).className = "pill";
         add(el, "h3", time(t.leave) + " → " + time(t.reach));
+        add(
+          el,
+          "p",
+          "Board · " + (t.departurePlatform?.name || "Platform unverified"),
+        );
+        add(
+          el,
+          "p",
+          "Arrive · " + (t.arrivalPlatform?.name || "Platform unverified"),
+        );
         add(el, "strong", t.route + " · " + (t.toward || data.to.name));
         add(
           el,
@@ -208,11 +249,13 @@ async function check(refresh = false) {
       add(directions, "small", " · Check step-free routing in Maps.");
     }
     expiry = setTimeout(() => {
+      $("evidence").hidden = true;
       out.replaceChildren();
       $("stations").replaceChildren();
       $("notice").textContent =
         "Results expired. Check trains again for current conditions.";
     }, 90000);
+    return { ...data, trips: filtered ?? null };
   } catch {
     if (n === version) {
       clear();
@@ -237,7 +280,24 @@ check();
 import("/runtime/index.js")
   .then(({ boot }) => boot("#agent-app", { originUrl: location.origin + "/" }))
   .then(() => {
-    $("ns-msgs").tabIndex = 0;
+    const log = $("ns-msgs");
+    log.tabIndex = 0;
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-label", "Trip conversation");
+    log.setAttribute("aria-live", "polite");
+    log.setAttribute("aria-relevant", "additions text");
+    $("ns-input").setAttribute("aria-label", "Ask a question about your trip");
+    $("ns-send").setAttribute("aria-label", "Send trip question");
+    $("peerCheck").disabled = false;
+    $("peerCheck").onclick = () => {
+      const input = $("ns-input");
+      input.value =
+        "Ask StepFree to check elevator alerts for " +
+        stations[$("to").value] +
+        ".";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    };
   })
   .catch(() => {
     $("agent-app").textContent =

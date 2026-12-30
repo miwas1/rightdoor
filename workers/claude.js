@@ -1,10 +1,10 @@
 import { stations } from "../live/stations.js";
 export const model = "claude-sonnet-4-6";
-const tool = "website_read_journey";
+const journeyTool = "website_read_journey";
 const station = { type: "string", enum: Object.values(stations) };
-const tools = [
+const catalog = [
   {
-    name: tool,
+    name: journeyTool,
     description:
       "Read MBTA predictions and accessibility alerts. Omit station names to use the current selection.",
     input_schema: {
@@ -13,7 +13,47 @@ const tools = [
       additionalProperties: false,
     },
   },
+  {
+    name: "website_read_facilities",
+    description:
+      "Check the requested station's elevator directory and outages.",
+    input_schema: {
+      type: "object",
+      properties: { station },
+      required: ["station"],
+      additionalProperties: false,
+    },
+  },
+  ...["access_advisor", "stepfree"].map((name) => ({
+    name,
+    description:
+      name === "stepfree"
+        ? "Request one station's elevator report. Send only its official station name."
+        : "Delegate the rider's accessibility question. Include both station names when provided and omit private details.",
+    input_schema: {
+      type: "object",
+      properties: {
+        request:
+          name === "stepfree" ? station : { type: "string", maxLength: 700 },
+      },
+      required: ["request"],
+      additionalProperties: false,
+    },
+  })),
 ];
+export function routeAgent(agent, text) {
+  if (agent === "facility_guide") return "website_read_facilities";
+  if (agent === "rightdoor_guide") {
+    if (/\bstepfree\b/i.test(text)) return "stepfree";
+    if (
+      /accessib|elevator|wheelchair|step[- ]free|lift|platform|outage|disruption/i.test(
+        text,
+      )
+    )
+      return "access_advisor";
+  }
+  return journeyTool;
+}
 const noStore = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
@@ -41,8 +81,16 @@ async function requestBody(req) {
 }
 // Rebuild the Anthropic request from the browser conversation. Only the
 // published transit capability is enabled. No client provider options survive.
-function build(payload, instructions) {
+function build(payload, agents) {
   const m = payload.messages;
+  const agent = agents.find((a) => m?.[0]?.content?.startsWith(a.instructions));
+  validate(agent);
+  const instructions = agent.instructions;
+  const tool = routeAgent(
+    agent.name,
+    m.findLast((x) => x.role === "user")?.content || "",
+  );
+  const tools = catalog.filter((t) => t.name === tool);
   validate(
     payload.model === model &&
       payload.stream === true &&
@@ -81,7 +129,14 @@ function build(payload, instructions) {
     validate(
       Object.entries(input).every(
         ([key, val]) =>
-          ["from", "to"].includes(key) && station.enum.includes(val),
+          (tool === "access_advisor" &&
+            key === "request" &&
+            typeof val === "string" &&
+            val.length <= 700) ||
+          (station.enum.includes(val) &&
+            ((tool === "stepfree" && key === "request") ||
+              (tool === "website_read_facilities" && key === "station") ||
+              (tool === journeyTool && ["from", "to"].includes(key)))),
       ),
     );
     messages.push(
@@ -110,7 +165,7 @@ function build(payload, instructions) {
       : { type: "tool", name: tool, disable_parallel_tool_use: true },
   };
 }
-function completion(data, expectTool) {
+function completion(data, tool) {
   validate(
     data.model === model &&
       data.type === "message" &&
@@ -119,7 +174,7 @@ function completion(data, expectTool) {
   );
   const call = data.content.find((x) => x.type === "tool_use");
   const delta = { role: "assistant" };
-  if (expectTool) {
+  if (tool) {
     validate(
       data.stop_reason === "tool_use" &&
         call?.name === tool &&
@@ -139,6 +194,9 @@ function completion(data, expectTool) {
       .filter((x) => x.type === "text")
       .map((x) => x.text)
       .join("\n");
+    delta.content = delta.content
+      .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
+      .replace(/\*\*|^#{1,5} |^> /gm, "");
     validate(delta.content.length);
   }
   const chunk = (delta, finish_reason = null) =>
@@ -246,7 +304,7 @@ export async function claude(req, env, instructions) {
                   : data.stop_reason === "end_turn"
                     ? "unexpected answer"
                     : "stop reason";
-    return completion(data, body.tool_choice.type === "tool");
+    return completion(data, body.tool_choice.name);
   } catch (error) {
     if (stage === "provider connection") {
       if (error.name === "TimeoutError") stage = "timeout";

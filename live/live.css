@@ -60,3 +60,42 @@
 #agent-app.ns-composed-app [data-ns-slot="chat"] {
   height: 500px;
 }
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -150px;
+  background: #fff;
+  padding: 14px;
+  z-index: 10;
+}
+.skip:focus {
+  top: 10px;
+}
+.partner {
+  margin: 18px 0;
+  padding: 16px;
+  background: #ecf5eb;
+  border-radius: 14px;
+}
+.partner summary {
+  cursor: pointer;
+  color: #074536;
+}
+#results article p {
+  margin: 6px 0;
+}
+
+#evidence {
+  background: #0e493e;
+  color: white;
+  padding: 18px 22px;
+  border-radius: 16px;
+  margin: 20px 0;
+}
+#evidence p {
+  color: #e0ffb9;
+  margin: 5px 0;
+}
+#evidence small {
+  color: #fff;
+}

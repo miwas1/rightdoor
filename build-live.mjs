@@ -14,6 +14,7 @@ function add(
 for (const name of readdirSync("public/runtime", { recursive: true }))
   if (/\.m?js$/.test(name)) add("public/runtime/" + name);
 for (const name of [
+  "public/bridge/action-bridge.html",
   "public/style.css",
   "public/assistant.css",
   "public/type.css",

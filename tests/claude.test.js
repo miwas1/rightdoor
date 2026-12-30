@@ -26,7 +26,7 @@ function call(data = question, headers = {}, env = config) {
       body: JSON.stringify(data),
     }),
     env,
-    "Transit guide",
+    [{ name: "rightdoor_guide", instructions: "Transit guide" }],
   );
 }
 test("No charges for unsupported requests, cross-origin traffic or client credentials", async () => {

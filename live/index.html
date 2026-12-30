@@ -10,6 +10,7 @@
     href="/style.css"
   />
   <body>
+    <a class="skip" href="#plan">Skip to trip planner</a>
     <header></header>
     <main>
       <div id="page"></div>
@@ -20,6 +21,22 @@
           Claude usage. Your question and station results go to Anthropic. Leave
           out personal details.
         </p>
+        <p>
+          <a href="#plan">View the selected trip ↑</a> ·
+          <a href="https://www.mbta.com/alerts">Official MBTA alerts ↗</a>
+        </p>
+        <details class="partner">
+          <summary>Check your destination with StepFree</summary>
+          <p>
+            StepFree is RightDoor’s separately hosted elevator network. Prepare
+            a question, then send it and review the request before connecting.
+            The network checks MassDOT records for the destination.
+          </p>
+          <button type="button" id="peerCheck" disabled>
+            Prepare destination check
+          </button>
+        </details>
+        <div id="evidence" hidden></div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
