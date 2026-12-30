@@ -17,3 +17,7 @@ assert.equal((await simulate('arrival','desk')).plans.length,0)
 assert.equal((await simulate('arrival','venue')).plans[0].point,'Garden')
 assert.equal((await simulate('arrival','venue',undefined,false,200)).plans.length,0)
 })
+test('fourth registered partner offers an earlier $3 ride',async()=>{
+const out=await simulate('arrival',null,undefined,true)
+assert.ok(out.plans.some(p=>p.cost===300&&p.items[0].issuer==='shuttle'))
+})

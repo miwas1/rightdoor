@@ -5,6 +5,7 @@ import {negotiate} from '/kit/negotiate.js'
 import {commit} from '/kit/commit.js'
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 const domain=location.search.includes('freight')?'freight':'arrival'
+$('extra').checked=localStorage.getItem('extraProvider')==='shuttle'
 const prefix='net-'+domain,room=localStorage.getItem(prefix)||crypto.randomUUID()
 localStorage.setItem(prefix,room)
 $('key').textContent=room

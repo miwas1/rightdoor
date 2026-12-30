@@ -1,1 +1,1 @@
-{"name":"rightdoor-handoff-kit","type":"module","exports":"./index.js","version":"1.0.0","license":"Apache-2.0"}
+{"name":"rightdoor-handoff-kit","type":"module","exports":"./sdk.js","version":"1.1.0","license":"Apache-2.0"}
