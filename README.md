@@ -1,5 +1,9 @@
 # RightDoor
 
+[Live planner](https://rightdoor.grimp.workers.dev/) · [Kit playground](https://rightdoor.grimp.workers.dev/kit.html) · [Public checks](https://github.com/miwas1/rightdoor/actions)
+
+Run `node build-worker.js` to generate the self-contained Cloudflare Worker at `dist/worker.mjs`. Upload as an ES module with compatibility date 2025-09-01 or newer. No bindings required.
+
 A browser-local simulation of accessible arrival coordination. Node 24 serves the planner, three same-origin partner sites and a scripted OpenAI-compatible demo endpoint. No production npm dependencies. The planner runs Cognizant's reference Engine, resolves three published networks after consent, invokes them through their action bridges, compares returned facts against the current demo records, and applies the [Handoff Kit](kit/README.md). No generative answer can authorize a plan.
 
 ## Run

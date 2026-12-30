@@ -22,9 +22,19 @@ jobs:
       - name: Browser and organizer tests
         env:
           AGENTIC_WEB_DIR: upstream
+          PUBLIC_ORIGIN: https://rightdoor.grimp.workers.dev
           CHROME: /usr/bin/google-chrome
         run: |
-          node server.js &
-          curl --retry 5 --retry-connrefused --fail http://localhost:8080/agent-manifest.json
-          npm run browser
-          npm run conformance
+          node upstream/conformance/check_site.mjs "$PUBLIC_ORIGIN/" | tee stage1.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-stage1
+          path: stage1.txt
+      - name: Public journey and accessibility
+        if: always()
+        env:
+          PUBLIC_ORIGIN: https://rightdoor.grimp.workers.dev
+          CHROME: /usr/bin/google-chrome
+        run: npm run browser
