@@ -37,10 +37,10 @@ async function discover(id){
 }
 const prefs=()=>({budget:$('price').valueAsNumber*100,preference:$('pref').value,by:new Date(Date.now()+86400000).toISOString().slice(0,10)+'T19:10:00Z'})
 async function run(auto=false){
- const ids=roles.slice(0,$('extra').checked?4:3)
+ const ids=auto?approvedIds:roles.slice(0,$('extra').checked||saved.some(x=>x.issuer==='shuttle')?4:3)
  if(!$('price').value||!$('price').checkValidity())return status('Enter a whole dollar amount from 0 to 500.')
  if(!auto&&!await ask('Allow this session?',ids.map(urlFor).join(', ')+'. Load their agent networks, read availability and negotiate using your room code, scenario and staff coverage. Check for disruptions while this tab is open. No cost ceiling is shared.'))return
- monitoring=true;$('start').disabled=true
+ approvedIds=ids;monitoring=true;$('start').disabled=true
  results.replaceChildren()
  try{
  status('Loading partner networks…')
@@ -48,14 +48,23 @@ async function run(auto=false){
  await Promise.all(ids.map(discover))
  status('Comparing initial offers and counteroffers…')
  const out=await negotiate(ids,call,prefs())
- render(out)
+ const states=await readStates()
+ const broken=affected(saved,states)
+ const keep=saved.filter(x=>!broken.includes(x))
+ out.plans=repairs(out.plans,keep)
+ render(out,keep,broken)
  }catch(e){status('Unable to verify. '+e.message);console.error(e)}
  finally{$('start').disabled=false}
 }
 $('start').onclick=()=>run()
 for(const id of ['price','pref','extra'])$(id).onchange=()=>results.replaceChildren()
-function render(out){
+function const states=await readStates()
+ const broken=affected(saved,states)
+ const keep=saved.filter(x=>!broken.includes(x))
+ out.plans=repairs(out.plans,keep)
+ render(out,keep,broken){
  status((out.plans.length?out.plans.length+' feasible plans':'No verified plan')+' · Two rounds completed'+(out.truncated?' · Search truncated':''))
+ if(saved.length)put(results,'p','Keep · '+(describe(keep)||'none')+' / Replace · '+(describe(broken)||'none'))
  const trace=put(results,'details','')
  put(trace,'summary','Review terms and reasons')
  for(const [i,list] of out.trace.entries()){
@@ -70,20 +79,30 @@ function render(out){
  put(el,'h2',p.point+' · '+time+' UTC · $'+p.cost/100)
  put(el,'p',describe(p.items));put(el,'p',p.margin+' min to spare · '+p.distance+' m')
  const button=put(el,'button','Review terms →');button.className='primary'
- button.onclick=()=>approve(p)
+ button.onclick=()=>approve(p,keep,broken)
  }
 }
-async function approve(plan){
- if(!await ask('Confirm fictional reservations?',describe(plan.items)+' at '+new Date(plan.start).toISOString()+' for $'+plan.cost/100+'. Approve two-minute holds, confirmation and release of unused holds.'))return
+async function approve(plan,keep,broken){
+ if(!await ask('Confirm fictional reservations?',describe(plan.items)+' at '+new Date(plan.start).toISOString()+' for $'+plan.cost/100+'. Approve two-minute holds, confirmation and release of unused holds. After confirmation retire replaced receipts for '+(describe(broken)||'none')+'.'))return
  results.replaceChildren();monitoring=true;$('start').disabled=true
  try{
- saved=await commit(plan,call,[],journal)
+ saved=await commit(plan,call,keep,journal)
+ lastEvent=''
+ journal(saved,'confirmed')
  localStorage.setItem(room,JSON.stringify(saved));receipt()
+ for(const old of broken){
+ const replacement=plan.items.find(x=>x.issuer===old.issuer)
+ try{
+ const revision=replacement?.revision??(await call(old.issuer,'read')).revision
+ const r=await call(old.issuer,'release',{revision,token:old.token,resource:old.resource})
+ if(r.error)throw Error()
+ }catch{return status('New plan confirmed. Previous receipt release uncertain. Check provider records.')}
+ }
  status('Confirmed by all three providers. Open their consoles to inspect receipts.')
  }catch(e){status(e.message)}
  finally{$('start').disabled=false}
 }
-let monitoring=false,reading=false,lastEvent=''
+let approvedIds=[],monitoring=false,reading=false,lastEvent=''
 async function watch(){
  if(!monitoring||reading||document.hidden||!saved.length||$('start').disabled)return
  reading=true
