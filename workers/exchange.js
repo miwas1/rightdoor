@@ -1,3 +1,4 @@
+import {reserve} from './lifecycle.js'
 import {coordinators} from '../kit/providers.js'
 export async function exchange(req,db,issuer){
  const here=new URL(req.url).origin,caller=req.headers.get('Origin')||here
@@ -16,7 +17,11 @@ export async function exchange(req,db,issuer){
  if(data.op==='read')return send(state)
  if(data.op==='toggle'&&typeof data.down==='boolean'&&state.revision===data.revision){
  state.down=data.down;state.revision++
- }else return send({error:'Changed or unsupported operation'})
+ }else {
+ const allowed=issuer==='venue'?(state.down?['Garden']:['West','Garden','Extension']):state.down?[]:issuer==='desk'?['Escort']:['Standard','Early']
+ const error=reserve(state,data,allowed,now)
+ if(error)return send({error})
+ }
  const write=row?db.prepare('UPDATE rooms SET state=?,version=version+1 WHERE id=? AND version=?').bind(JSON.stringify(state),id,row.version):db.prepare('INSERT OR IGNORE INTO rooms(id,state,expires) VALUES (?,?,?)').bind(id,JSON.stringify(state),now+86400000)
  if(!(await write.run()).meta.changes)return send({error:'Concurrent change. Check status.'})
  return send(state)
