@@ -2,7 +2,7 @@
 
 **2026-12-30 UTC · Live MBTA release**
 
-The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is configured for direct BYOK. No private API keys were available to verify a paid completion. Final submission and entrant video remain open.
+The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is funded by RightDoor. Read RELEASE.md before deploying to retain the encrypted secret and rate limits. Final submission and entrant video remain open.
 
 ## Last known state
 
@@ -90,3 +90,4 @@ gh run list --limit 3
 | 2026-12-30 | live-transit · production | 121 tests passed. Matched deployed live files and verified Framingham elevator 50 and 51 disruptions, Park Street train predictions and six elevator locations. Deployment 0d830a7c6b1346568ba6b62bbff17cbd. | Main workflow verification |
 | 2026-12-30 | main · transit follow-up | [Initial live pass](https://github.com/miwas1/rightdoor/actions/runs/52802294647). Verified both elevators in the parent station directory, keyboard chat and panel sizing. 122 tests passed. | Verify paid Claude inference when authorized credentials are available |
 | 2026-12-30 | hosted-claude · production | Converted the Worker binding to encrypted secret_text in place. Rate limits active. Local two-step browser adapter passed, 125 tests passed. First live request returned 502. | Diagnose provider response and verify P2 |
+| 2026-12-30 | hosted-claude · 2f440f0091bf4d87bc42f8719701a4b2 | Manual redirect handling fixed upstream fetch. Both anonymous smoke test requests returned 200 and Claude described the live elevator outages. | Verify official P2 and overall PASS |

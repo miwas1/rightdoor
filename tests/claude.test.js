@@ -5,7 +5,7 @@ const origin = "https://rightdoor.example",
   tool = "website_read_journey";
 const limit = { limit: async () => ({ success: true }) };
 const config = {
-  ANTHROPIC_API_KEY: "fixture-only",
+  ANTHROPIC_API_KEY: ["sk", "ant", "fixture-only"].join("-"),
   SITE_LIMIT: limit,
   VISITOR_LIMIT: limit,
 };

@@ -2,9 +2,9 @@
 
 [Public app](https://rightdoor.grimp.workers.dev/) · [Code](https://github.com/miwas1/rightdoor)
 
-A station can be listed as accessible while the elevator you need is out of service. RightDoor checks live MBTA predictions at both ends of a journey and joins station alerts with the separate wheelchair activity feed. The agent can read current journey details using Claude through a visitor-supplied key. Travelers can compare direct trips, examine elevator locations, follow service changes and open their trip in Google Maps.
+A station can be listed as accessible while the elevator you need is out of service. RightDoor checks live MBTA predictions at both ends of a journey and joins station alerts with the separate wheelchair activity feed. The agent can read current journey details using Claude through the RightDoor Worker without requiring a visitor key. Travelers can compare direct trips, examine elevator locations, follow service changes and open their trip in Google Maps.
 
-For the video, check Park Street to South Station, inspect the stations and change the origin to Framingham. Describe only the alerts that appear at recording time. Show how missing coverage is flagged. If using Claude, connect privately before recording. Never display a key. Data provided by MassDOT. RightDoor cannot guarantee a step-free route or reserve transportation.
+For the video, check Park Street to South Station, inspect the stations and change the origin to Framingham. Describe only the alerts that appear at recording time. Show how missing coverage is flagged. Show Claude reading current station details. Data provided by MassDOT. RightDoor cannot guarantee a step-free route or reserve transportation.
 
 ## Historical staging walkthrough
 

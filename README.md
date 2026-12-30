@@ -10,7 +10,7 @@ Select a pair of Greater Boston stations. RightDoor compares direct trips by pre
 
 Run `npm ci`, `npm test` and `node build-live.mjs` with Node 24. Upload `dist/live.mjs` as the coordinator Worker. This standalone entry point excludes the simulation, its model endpoint and its test providers. The browser calls the same-origin journey API. See [data coverage](DATA.md) and [deployment](RELEASE.md).
 
-The assistant uses the organizer runtime. Select Anthropic in AI model settings and provide your own key there to use Claude Sonnet 4.6. API fees may apply. RightDoor never needs your key on its server. The journey planner works without AI. Run `PUBLIC_ORIGIN=https://rightdoor.grimp.workers.dev node tests/live.cjs` with Chromium for the live browser checks. The official checker needs CONFORMANCE_ANTHROPIC_API_KEY for a paid model probe.
+The assistant uses the organizer runtime and Claude Sonnet 4.6 through a publisher-funded Worker. Visitors can ask questions immediately. RightDoor sends the conversation and public station facts to Anthropic. Avoid personal details. The planner also works independently of AI. Run `PUBLIC_ORIGIN=https://rightdoor.grimp.workers.dev node tests/live.cjs` for the production browser checks. Run `node tests/hosted.cjs` for an explicit paid two-request smoke test. See RELEASE.md for Worker secrets and rate limits.
 
 ## Separate staging simulation
 

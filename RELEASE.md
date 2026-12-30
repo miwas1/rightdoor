@@ -1,8 +1,10 @@
 # Live transit release
 
-Production deployment 43f8ead12bca4e909f4fc108effbbb90 on rightdoor.grimp.workers.dev serves the live MBTA planner. Preview deployment d1ec4b15d78846fc85f86d43e24063f6 on rightdoor-transit.grimp.workers.dev passed both browser scans. The previous coordinator deployment ab29fa8042554c469ac9ea7ddd090e3f runs the fictional simulation. Rolling back to it would restore fictional content.
+The production coordinator is rightdoor.grimp.workers.dev. Deployment 2f440f0091bf4d87bc42f8719701a4b2 uses the Anthropic Messages API. A clean Chromium profile verified a tool request and a subsequent answer with current Framingham alerts. The earlier production version 43f8ead12bca4e909f4fc108effbbb90 required a visitor key. The transit preview and separate simulation Workers have no publisher credential.
 
-Build production and transit preview with node build-live.mjs and upload dist/live.mjs as a Worker module with compatibility date 2025-09-01. No partner databases, publisher secrets or scripted routers are used in this build. Test with node tests/live.cjs and PUBLIC_ORIGIN set to the deployment. For verification use the unmodified official checker with the same origin. Claude inference requires a visitor key. A keyless checker run cannot confirm a paid inference.
+Run node build-live.mjs and upload dist/live.mjs as a Worker module with compatibility date 2025-09-01. Preserve the encrypted ANTHROPIC_API_KEY binding on rightdoor. Retain both ratelimit bindings with 60-second windows. VISITOR_LIMIT uses namespace 82736101 and 12 requests per IP. SITE_LIMIT uses namespace 82736102 and 60 requests total per Cloudflare location. These limits are approximate. Set a workspace spending limit with Anthropic for cost control. Requests require the same origin, a supported model, the transit tool and no client authorization. Errors are sanitized. The Worker rejects redirects and never sends the server key to the browser.
+
+Verify with npm test, tests/live.cjs and tests/hosted.cjs. The official checker makes its paid probe through the production Worker. No GitHub credential for Anthropic is necessary. Require PASS for P2 as well as the overall result.
 
 The following notes cover the separate staging simulation and its release history. Keep that build off the production coordinator.
 

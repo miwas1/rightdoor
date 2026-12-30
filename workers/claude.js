@@ -192,6 +192,8 @@ export async function claude(req, env, instructions) {
       !(await env.SITE_LIMIT.limit({ key: "rightdoor" })).success
     )
       return failure(429, "Claude is busy. Try again in one minute.");
+    if (!/^sk-ant-[!-~]+$/.test(env.ANTHROPIC_API_KEY))
+      return failure(503, "Claude key format needs review.");
     stage = "provider connection";
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -202,7 +204,7 @@ export async function claude(req, env, instructions) {
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(35000),
-      redirect: "error",
+      redirect: "manual",
     });
     stage = "response format";
     if (!r.ok) {
@@ -245,7 +247,12 @@ export async function claude(req, env, instructions) {
                     ? "unexpected answer"
                     : "stop reason";
     return completion(data, body.tool_choice.type === "tool");
-  } catch {
+  } catch (error) {
+    if (stage === "provider connection") {
+      if (error.name === "TimeoutError") stage = "timeout";
+      else if (/header/i.test(error.message)) stage = "header format";
+      else if (error instanceof TypeError) stage = "request format";
+    }
     return failure(
       502,
       "Claude could not finish this request (" + stage + "). Please retry.",
