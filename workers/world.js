@@ -3,6 +3,7 @@
 import tzlookup from "tz-lookup";
 import { minimum } from "./subway.js";
 import { parents } from "./subway-data.js";
+import { cities } from "./cities.js";
 const ROUTER = "https://api.transitous.org/api/";
 const cut = (s, n = 160) =>
   typeof s === "string" && s.trim()
@@ -112,8 +113,29 @@ export async function places(url, env) {
     return reply({ error: "Place search is unavailable." }, 502);
   // "Harvard Square, Boston" is really in Cambridge. Look for the bare name close
   // by as well, so a neighbouring city is not missed.
-  const bare = q.split(",")[0].trim();
-  if (found[0] && bare !== q && bare.length > 2) {
+  let bare = q.split(",")[0].trim();
+  // "Tioga station Philadelphia" can match only the city. When no result has the
+  // first word, look for the shorter name around there.
+  const lead = plain(q.split(/[\s,]+/)[0]);
+  if (
+    found[0] &&
+    lead.length > 2 &&
+    !found.some((x) => plain(x.name).includes(lead))
+  ) {
+    const short = (
+      /^(.+?)\s+(?:station|stop)\b/i.exec(bare)?.[1] ||
+      bare.split(/\s+/).slice(0, -1).join(" ")
+    ).trim();
+    const at = near || [found[0].lat, found[0].lon],
+      close = short.length > 2 && (await lookup(short, at));
+    if (Array.isArray(close)) {
+      const local = close.filter((x) => km(at, [x.lat, x.lon]) < 25);
+      if (local.length) {
+        bare = short;
+        found = [...local, ...found];
+      }
+    }
+  } else if (found[0] && bare !== q && bare.length > 2) {
     const at = [found[0].lat, found[0].lon],
       close = await lookup(bare, at);
     if (Array.isArray(close))
@@ -279,6 +301,7 @@ export const operators = [
     match: (report, s) =>
       report.station.length > 3 && report.station === plain(s.name),
   },
+  ...cities({ read, cut, plain, toUtc }),
 ];
 const mbta = (s) => /^us-ma-MBTA_(.+)$/.exec(s?.stopId || "")?.[1];
 // Official boarding records. The router does not read them, and will happily
@@ -372,19 +395,28 @@ export async function inspect(
         { source: "MassDOT", station: next.from.name },
       );
   });
-  const barred = new Set(),
+  const barred = new Map(),
     unlisted = new Set();
   for (const l of rides)
     for (const s of [l.from, l.to]) {
-      const record = boarding.get(mbta(s));
-      if (record === 2) barred.add(s.name);
-      else if (record !== 1) unlisted.add(s.name);
+      const record = boarding.get(mbta(s)),
+        operator = operators.find((o) => o.access && o.covers(s, l.mode)),
+        listed = operator?.access(s);
+      if (record === 2) barred.set(s.name, ["MBTA", "MassDOT"]);
+      else if (listed === "no" || listed === "platform")
+        barred.set(s.name, [
+          operator.name,
+          operator.name,
+          listed === "platform" && "the platform for this train at ",
+        ]);
+      else if (record !== 1 && listed !== "yes") unlisted.add(s.name);
     }
-  for (const name of barred)
-    add("blocked", "MBTA lists " + name + " as not wheelchair accessible.", {
-      station: name,
-      source: "MassDOT",
-    });
+  for (const [name, [lister, source, part]] of barred)
+    add(
+      "blocked",
+      `${lister} lists ${part || ""}${name} as not wheelchair accessible.`,
+      { station: name, source },
+    );
   if (unlisted.size)
     add(
       "unknown",
@@ -393,6 +425,7 @@ export async function inspect(
         (unlisted.size > 4 ? " and other stops" : "") +
         ".",
     );
+  // Two stations can share a name, so keep them apart by id.
   const stations = new Map();
   for (const l of rides)
     for (const s of [l.from, l.to])
@@ -400,32 +433,49 @@ export async function inspect(
         RAIL.test(l.mode) ||
         // Boston's Green Line is a tram that uses underground stations.
         (l.mode === "TRAM" && parents[mbta(s)])
-      )
-        stations.set(s.name, {
+      ) {
+        const key = s.name + "|" + (s.parentId || s.stopId),
+          seen = stations.get(key) || {
+            from: Infinity,
+            to: -Infinity,
+            lines: new Set(),
+          };
+        stations.set(key, {
           s,
-          from: Math.min(
-            Date.parse(l.startTime),
-            stations.get(s.name)?.from ?? Infinity,
-          ),
-          to: Math.max(
-            Date.parse(l.endTime),
-            stations.get(s.name)?.to ?? -Infinity,
-          ),
+          mode: l.mode,
+          lines: seen.lines.add(label(l)),
+          from: Math.min(Date.parse(l.startTime), seen.from),
+          to: Math.max(Date.parse(l.endTime), seen.to),
         });
-  const silent = [];
-  for (const { s, from, to } of stations.values()) {
-    const operator = operators.find((o) => o.covers(s));
+      }
+  const silent = new Set(),
+    troubled = new Set(barred.keys()),
+    quiet = new Map(),
+    told = new Set();
+  for (const { s, mode, lines, from, to } of stations.values()) {
+    const operator = operators.find((o) => o.covers(s, mode));
     const list = operator && (await reports(operator));
     if (!list) {
-      silent.push(s.name);
+      silent.add(s.name);
       continue;
     }
     const date = (ms) => localTime(ms, operator.zone).replace("T", " ");
     const hits = list
-      .filter((r) => operator.match(r, s))
+      .filter((r) => operator.match(r, s, lines))
       .map((r) => ({ ...r, ...closure(r.periods, from, to) }))
       .filter((r) => r.when);
+    if (!hits.length)
+      quiet.set(s.name, {
+        operator,
+        sure: !operator.access
+          ? operator.name === "MBTA"
+          : operator.access(s) === "yes",
+        later: operator.todayOnly && from > Date.now() + 3 * HOUR,
+      });
     for (const r of hits) {
+      troubled.add(s.name);
+      if (told.has(r.text)) continue;
+      told.add(r.text);
       const extra = {
         station: s.name,
         source: operator.name,
@@ -444,21 +494,35 @@ export async function inspect(
           extra,
         );
     }
-    const later = operator.todayOnly && from > Date.now() + 3 * HOUR;
-    if (!hits.length && !barred.has(s.name))
+  }
+  const vague = new Map();
+  for (const [name, { operator, sure, later }] of quiet) {
+    // One line at a station can report while another does not.
+    if (troubled.has(name) || silent.has(name)) continue;
+    // No report only helps where the station is known to be step-free.
+    if (sure)
       add(
         "clear",
-        later
-          ? `No lift outage reported at ${s.name} right now. ${operator.name} does not list planned closures here, so check again on the day.`
-          : "No lift outage reported at " + s.name + ".",
+        `No lift outage reported at ${name}${later ? " right now. Check again on the day" : ""}.`,
         { source: operator.name },
       );
+    else
+      vague.set(operator.name, {
+        names: [...(vague.get(operator.name)?.names || []), name],
+        later: later || vague.get(operator.name)?.later,
+      });
   }
-  if (silent.length)
+  for (const [operator, { names, later }] of vague)
+    add(
+      "unknown",
+      `${operator} reports no lift outage right now at ${names.join(", ")}. That feed does not say which stations have lifts.${later ? " Check again on the day." : ""}`,
+      { source: operator },
+    );
+  if (silent.size)
     add(
       "unknown",
       "No live lift reports connected for " +
-        silent.join(", ") +
+        [...silent].join(", ") +
         ". Ask the operator before leaving.",
     );
   return checks;
@@ -700,7 +764,11 @@ export async function trip(url, env) {
   const shown = [
     ...new Set([unique[0], usable[0], gentle[0], usable[1]].filter(Boolean)),
   ].slice(0, 3);
-  if (blocked[0] && (!usable[0] || time0(blocked[0], usable[0]) < 0))
+  if (
+    blocked[0] &&
+    !shown.includes(blocked[0]) &&
+    (!usable[0] || time0(blocked[0], usable[0]) < 0)
+  )
     shown.push(blocked[0]);
   let reason;
   if (!options.length) {
@@ -741,6 +809,7 @@ export async function trip(url, env) {
     reason,
     caution:
       "Clear means no problem was reported. It does not prove a lift is working or a path is usable.",
-    sources: "Transitous, OpenStreetMap, MassDOT, Transport for London",
+    sources:
+      "Transitous, OpenStreetMap, MassDOT, Transport for London, MTA, CTA, SEPTA, Wiener Linien",
   });
 }

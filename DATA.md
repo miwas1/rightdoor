@@ -8,7 +8,22 @@ Venue access comes from OpenStreetMap tags through the Overpass API. Volunteers 
 
 The router does not check whether a station is accessible. For MBTA stops RightDoor reads the official wheelchair_boarding record. A 2 blocks the trip. A missing record, and every stop outside the MBTA, is unconfirmed.
 
-Live lift reports cover the MBTA, and Transport for London’s Underground and DLR stations. London’s National Rail stations are outside that feed and stay unconfirmed. Elsewhere no lift source is connected. MBTA closures are compared with the time of the trip, including planned ones. TfL’s feed has no dates and lists current outages only, so a later London trip says to check again. To add an operator, extend `operators` in workers/world.js.
+Lift reports cover six cities.
+
+| City | Report | Station access record |
+| --- | --- | --- |
+| Boston | MBTA alerts, with dates | MBTA boarding record for each stop |
+| New York subway | MTA elevator feed, with planned work | MTA Subway Stations list, by platform |
+| Chicago ‘L’ | CTA alerts | CTA list of accessible stations |
+| Philadelphia, L and B lines | SEPTA elevator feed, undated | SEPTA station pages |
+| Vienna U-Bahn | Wiener Linien elevator feed | Wiener Linien states every station is step-free |
+| London Underground and DLR | TfL lift disruptions, undated | None connected |
+
+A quiet report counts as clear only where the station is recorded as step-free. Otherwise RightDoor says the feed does not show which stations have lifts. A repair estimate that has passed is ignored while the operator still lists the lift. New York reports for other lines are skipped, unless the lift is shared.
+
+`workers/nyc-access.js` holds the MTA list published as data.ny.gov dataset 39hk-dx4f, pulled 2026-12-25 through [BetaNYC’s public copy](https://github.com/BetaNYC/mta-mcp/blob/main/data/station_ada.json). It was compared with the MTA elevator feed. They disagree on Woodhaven Blvd, which stays unconfirmed. `workers/cta-access.js` follows [the CTA page](https://www.transitchicago.com/accessibility/accessibleservices) read on 2026-12-31. For Philadelphia, SEPTA’s pages confirmed all 11 stations marked not accessible. The step-free names were checked on a sample. Refresh these lists when stations are rebuilt. The feeds need no key.
+
+ London’s National Rail stations are outside that feed and stay unconfirmed. Elsewhere no lift source is connected. MBTA closures are compared with the time of the trip, including planned ones. TfL’s feed has no dates and lists current outages only, so a later London trip says to check again. To add an operator, extend `cities` in workers/cities.js.
 
 # Boston station status data
 

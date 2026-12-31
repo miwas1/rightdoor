@@ -6,7 +6,7 @@
 
 RightDoor plans accessible outings by public transit. Ask for a trip there and back. Two agents in the browser look up the places, compare wheelchair trips, check each step and search again when one is blocked. It works wherever open timetables are published through Transitous, and says so where they are not.
 
-Routes come from Transitous, places and venue access from OpenStreetMap, lift reports from the MBTA and Transport for London. Boston changes are also checked against MBTA platform records. See [data coverage](DATA.md). The app never books a journey or guarantees access.
+Routes come from Transitous, places and venue access from OpenStreetMap, lift reports from transit operators in Boston, New York, Chicago, Philadelphia, Vienna and London. Boston changes are also checked against MBTA platform records. See [data coverage](DATA.md). The app never books a journey or guarantees access.
 
 The [Boston subway page](https://rightdoor.grimp.workers.dev/boston.html) covers all 124 stations in detail.
 

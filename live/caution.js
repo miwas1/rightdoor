@@ -8,7 +8,7 @@ const direction =
 const noData =
   /\b(?:no|without)\s+(?:live|real-time|current)?\s*(?:elevator|lift)s?\s+(?:reports?|data|information|source|status)\b|\b(?:whether|if|confirm that|check that)\b[^.!?\n]{0,60}\b(?:elevators?|lifts?)\b/i;
 const advised =
-  /\b(?:MBTA|TfL|Transport for London|MassDOT|operator)\b[^.!?\n]{0,40}\b(?:says?|suggests?|advises?|recommends?|advice)\b/i;
+  /\b(?:MBTA|TfL|Transport for London|MassDOT|MTA|CTA|SEPTA|Wiener Linien|operator)\b[^.!?\n]{0,40}\b(?:says?|suggests?|advises?|recommends?|advice)\b/i;
 export function cautiousText(text) {
   let removed = false;
   const clean = text

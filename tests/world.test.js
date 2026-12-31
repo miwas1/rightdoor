@@ -117,13 +117,19 @@ test("Silence from a source that does not cover a station is unknown", async () 
   assert.equal(tfl.covers(tube), true);
   const checks = await inspect([ride(rail, tube, "10:00", "10:20")], none);
   assert.match(found(checks, "unknown")[0].text, /Greenwich/);
-  assert.match(found(checks, "clear")[0].text, /Bank/);
+  // The London feed does not say which stations have lifts.
+  assert.equal(found(checks, "clear").length, 0);
+  assert(
+    found(checks, "unknown").some((c) =>
+      /no lift outage right now at Bank.*does not say/.test(c.text),
+    ),
+  );
   // A failed feed is not a clear one.
   const failed = await inspect(
     [ride(tube, tube, "10:00", "10:20")],
     async () => null,
   );
-  assert.equal(found(failed, "clear").length, 0);
+  assert(!failed.some((c) => /no lift outage/i.test(c.text)));
 });
 test("Stairs, cancellations and unconfirmed vehicles are never passed as fine", async () => {
   const a = { name: "A", stopId: "a" },
@@ -398,13 +404,12 @@ test("London lists no planned closures, so a later trip says so", async (t) => {
   });
   const bank = { name: "Bank Underground Station", stopId: "x_940GZZLUBNK" };
   const text = async (start, end) =>
-    found(await inspect([ride(bank, bank, start, end)], none), "clear")[0].text;
-  assert.match(
-    await text("10:00", "10:10"),
-    /right now.*check again on the day/,
-  );
+    found(await inspect([ride(bank, bank, start, end)], none), "unknown").find(
+      (c) => /no lift outage/.test(c.text),
+    ).text;
+  assert.match(await text("10:00", "10:10"), /Check again on the day/);
   t.mock.timers.setTime(Date.parse("2027-01-01T09:30Z"));
-  assert.doesNotMatch(await text("10:00", "10:10"), /right now/);
+  assert.doesNotMatch(await text("10:00", "10:10"), /on the day/);
 });
 test("A busy London feed is tried again, then reported as missing", async (t) => {
   t.mock.method(console, "warn", () => {});
@@ -475,8 +480,291 @@ test("Trips from the wrong night are dropped, and buses are tried instead", asyn
     ["2027-01-01T13:00"],
   );
   assert.match(found.timetable, /missing here/);
+  // The only route is blocked. It is shown once.
+  bus = [journey("BUS", "2027-01-01T13:00:00Z", "2027-01-01T13:30:00Z")];
+  bus[0].legs[0].cancelled = true;
+  assert.deepEqual(
+    (await search()).options.map((o) => o.status),
+    ["blocked"],
+  );
   bus = [];
   const none = await search();
   assert.equal(none.options.length, 0);
   assert.match(none.reason, /no trip near this time/);
+});
+const city = (name) => operators.find((o) => o.name === name);
+const answer = (t, bodies) =>
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const key = Object.keys(bodies).find((k) => url.includes(k));
+    return Response.json(bodies[key]);
+  });
+const nycStop = (name, id) => ({
+  name,
+  stopId: "us-ny-MTA-NYCSubway_" + id,
+  parentId: "us-ny-MTA-NYCSubway_" + id.replace(/[NS]$/, ""),
+});
+const outage = (station, equipment, start, end, more) => ({
+  station,
+  equipment,
+  equipmenttype: "EL",
+  ADA: "Y",
+  serving: "street to platform",
+  outagedate: start,
+  estimatedreturntoservice: end,
+  ...more,
+});
+const lift = (equipmentno, ids, lines) => ({
+  equipmentno,
+  elevatorsgtfsstopid: ids,
+  linesservedbyelevator: lines,
+  alternativeroute: "Use the next station.",
+});
+test("New York blocks stairs-only stations and the wrong platform", async () => {
+  const mta = city("MTA");
+  assert.equal(mta.access(nycStop("161 St", "D11N")), "yes");
+  assert.equal(mta.access(nycStop("Van Cortlandt Park", "101S")), "no");
+  // Step-free towards the south only.
+  assert.equal(mta.access(nycStop("50 St", "A25S")), "yes");
+  assert.equal(mta.access(nycStop("50 St", "A25N")), "platform");
+  assert.equal(mta.access(nycStop("50 St", "A25")), undefined);
+  // The official list and the lift feed disagree here.
+  assert.equal(mta.access(nycStop("Woodhaven Blvd", "G11N")), undefined);
+  const checks = await inspect(
+    [
+      ride(
+        nycStop("50 St", "A25N"),
+        nycStop("161 St", "D11N"),
+        "10:00",
+        "10:20",
+      ),
+    ],
+    none,
+  );
+  assert.deepEqual(
+    found(checks, "blocked").map((c) => c.text),
+    [
+      "MTA lists the platform for this train at 50 St as not wheelchair accessible.",
+    ],
+  );
+  assert.deepEqual(
+    found(checks, "clear").map((c) => c.text),
+    ["No lift outage reported at 161 St."],
+  );
+});
+test("New York lift outages match the station, line, dates and overrun", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-12-31T23:00Z"),
+  });
+  answer(t, {
+    nyct_ene_equipments: [
+      lift("EL1", "414/D11", "B/D"),
+      lift("EL2", "414/D11", "4"),
+      lift("EL3", "414/D11", "B/D/4"),
+      lift("EL4", "D11", "B/D"),
+      lift("EL6", "414/D11", "4"),
+    ],
+    "nyct_ene.json": [
+      outage(
+        "161 St",
+        "EL6",
+        "12/30/2026 09:00:00 AM",
+        "01/09/2027 05:00:00 PM",
+        {
+          serving: "street to 4 platform and access to rest of complex.",
+        },
+      ),
+      // Estimated back an hour ago, and still listed.
+      outage(
+        "161 St",
+        "EL1",
+        "12/30/2026 09:00:00 AM",
+        "12/31/2026 05:00:00 PM",
+      ),
+      outage(
+        "161 St",
+        "EL2",
+        "12/30/2026 09:00:00 AM",
+        "01/09/2027 05:00:00 PM",
+      ),
+      outage(
+        "161 St",
+        "EL3",
+        "01/01/2027 12:00:00 AM",
+        "01/02/2027 06:00:00 AM",
+      ),
+      outage(
+        "161 St",
+        "EL4",
+        "01/28/2027 10:00:00 PM",
+        "01/29/2027 12:00:00 AM",
+      ),
+      outage(
+        "161 St",
+        "EL5",
+        "12/30/2026 09:00:00 AM",
+        "01/09/2027 05:00:00 PM",
+        {
+          ADA: "N",
+        },
+      ),
+    ],
+  });
+  const checks = await inspect(
+    [
+      {
+        ...ride(
+          nycStop("161 St", "D11S"),
+          nycStop("125 St", "A15S"),
+          "15:00",
+          "15:10",
+        ),
+        displayName: "D",
+      },
+    ],
+    (o) => o.load({}),
+  );
+  assert.deepEqual(
+    found(checks, "warning").map((c) => /EL\d/.exec(c.text)[0]),
+    ["EL6", "EL1", "EL3"],
+  );
+  assert.match(
+    found(checks, "warning")[2].text,
+    /^Planned from 2027-01-01 00:00/,
+  );
+  assert.equal(
+    found(checks, "warning")[0].officialAlternative,
+    "Use the next station.",
+  );
+  assert.deepEqual(
+    found(checks, "clear").map((c) => c.text),
+    ["No lift outage reported at 125 St."],
+  );
+});
+test("Chicago tells apart stations that share a name", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2027-01-01T09:00Z"),
+  });
+  const cta = city("CTA"),
+    l = (name, id) => ({
+      name,
+      stopId: "us-il-CTA_30001",
+      parentId: "us-il-CTA_" + id,
+    });
+  assert.equal(cta.access(l("Western", "40670")), "yes");
+  assert.equal(cta.access(l("Western", "40220")), "no");
+  answer(t, {
+    transitchicago: {
+      CTAAlerts: {
+        ErrorCode: "0",
+        Alert: [
+          {
+            Impact: "Elevator Status",
+            Headline: "Elevator at Western",
+            ShortDescription: "The elevator at Western (Brown Line) is out.",
+            EventStart: "2026-12-31T07:10:00",
+            EventEnd: null,
+            ImpactedService: {
+              Service: [
+                { ServiceType: "T", ServiceId: "41480" },
+                { ServiceType: "R", ServiceId: "Brn" },
+              ],
+            },
+          },
+          { Impact: "Planned Reroute", Headline: "Bus", ImpactedService: {} },
+        ],
+      },
+    },
+  });
+  const reports = (o) => o.load({});
+  const go = async (id) =>
+    inspect(
+      [ride(l("Western", id), l("Kimball", "41290"), "10:00", "10:10")],
+      reports,
+    );
+  assert.equal(found(await go("41480"), "warning").length, 1);
+  assert.equal(found(await go("40670"), "warning").length, 0);
+  assert.equal(found(await go("40220"), "blocked").length, 1);
+});
+test("Philadelphia and Vienna reports attach by name", async (t) => {
+  answer(t, {
+    septa: {
+      results: [
+        {
+          line: "Market Frankford Line",
+          station: "Tioga",
+          elevator: "Westbound",
+          message: "No access to/from station",
+        },
+      ],
+    },
+    wienerlinien: {
+      data: {
+        trafficInfos: [
+          {
+            title: "Schönbrunn",
+            description: "U4 Bahnsteig",
+            attributes: { station: "Schönbrunn", reason: "Störung" },
+          },
+        ],
+      },
+      message: { value: "OK" },
+    },
+  });
+  const reports = (o) => o.load({});
+  const p = (name) => ({ name, stopId: "us-pa-SEPTA-Bus_1" + name.length });
+  const v = (name) => ({ name, stopId: "at-x_at:49:" + name.length + ":0:1" });
+  const philly = await inspect(
+    [ride(p("Tioga"), p("Race Vine Station - BSL"), "10:00", "10:10")],
+    reports,
+  );
+  assert.match(found(philly, "blocked")[0].text, /^Tioga lift out/);
+  assert.match(found(philly, "clear")[0].text, /Race Vine/);
+  assert.equal(
+    found(
+      await inspect(
+        [ride(p("Logan"), p("15th St/City Hall Station"), "10:00", "10:10")],
+        reports,
+      ),
+      "clear",
+    ).length,
+    0,
+  );
+  const wien = await inspect(
+    [ride(v("Wien Schönbrunn"), v("Wien Karlsplatz"), "10:00", "10:10")],
+    reports,
+  );
+  assert.match(found(wien, "warning")[0].text, /Schönbrunn.*Störung/);
+  assert.match(found(wien, "clear")[0].text, /Karlsplatz/);
+});
+test("A station named without a comma is still found", async (t) => {
+  const place = (name, lat, lon, type = "STOP") => ({ type, name, lat, lon });
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (!url.includes("geocode")) return Response.json({ elements: [] });
+    const text = new URL(url).searchParams.get("text");
+    asked.push(text);
+    return Response.json(
+      text === "Tioga"
+        ? [place("Tioga", 40.0, -75.106), place("Tioga", 41.9, -77.1)]
+        : text.startsWith("South")
+          ? [place("South Station", 42.352, -71.055)]
+          : [place("Philadelphia Bus Station", 39.953, -75.157)],
+    );
+  });
+  const names = async (q) =>
+    (
+      await (
+        await places(new URL("https://x/?" + new URLSearchParams({ q })), {})
+      ).json()
+    ).places.map((x) => x.name + " " + x.id.slice(0, 2));
+  assert.deepEqual(await names("Tioga station Philadelphia"), [
+    "Tioga 40",
+    "Philadelphia Bus Station 39",
+  ]);
+  assert.equal((await names("Tioga Philadelphia"))[0], "Tioga 40");
+  asked.length = 0;
+  assert.deepEqual(await names("South Station Boston"), ["South Station 42"]);
+  assert.equal(asked.length, 1);
 });

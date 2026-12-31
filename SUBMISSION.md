@@ -28,9 +28,9 @@ The agents choose. Ordinary code finds routes and applies the checks, so a model
 
 ## How I built it
 
-The Cognizant Agentic Web runtime runs both agents in the visitor’s browser. They call actions on the page to find places, plan trips and show the result. A Cloudflare Worker reads Transitous, OpenStreetMap, MBTA and Transport for London data.
+The Cognizant Agentic Web runtime runs both agents in the visitor’s browser. They call actions on the page to find places, plan trips and show the result. A Cloudflare Worker reads Transitous, OpenStreetMap, and lift reports from six cities’ transit operators.
 
-A general router can be wrong about access. In Boston it proposed a change at Downtown Crossing between two platforms where MBTA records list no wheelchair transfer. RightDoor compares each Boston change with those records and marks it blocked. Live lift reports are connected for Boston, and for the London Underground and DLR.
+A general router can be wrong about access. In Boston it proposed a change at Downtown Crossing between two platforms where MBTA records list no wheelchair transfer. RightDoor compares each Boston change with those records and marks it blocked. Lift reports are connected for Boston, New York, Chicago, Philadelphia, Vienna and London’s Underground and DLR. In New York it reads planned closures too, and knows when a station is step-free in one direction only. Elsewhere it says nobody has confirmed the lifts.
 
 For a second opinion near Boston, the guide can ask StepFree, a separate network I host on another origin. Other agentic sites can call RightDoor through its action bridge. Each first contact needs the visitor’s approval.
 
@@ -56,13 +56,13 @@ The same build plans trips in several countries and says plainly where it cannot
 
 ## What’s next
 
-I want wheelchair users to test it. Then I want to add indoor paths, more cities’ lift reports and transfers between neighbouring stations. I would also like to help publish an open timetable for Lagos.
+I want wheelchair users to test it. Then I want to add indoor paths, lift reports for Germany, Britain’s railways and Paris, and transfers between neighbouring stations. I would also like to help publish an open timetable for Lagos.
 
 ## Tools for other builders
 
 Any open agentic website can add RightDoor as a partner with two manifest entries. The [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) shows them. The bridge shares place search, trip planning with access checks and the detailed Boston subway journey. The [source code](https://github.com/miwas1/rightdoor) is available under Apache 2.0.
 
-Route data from [Transitous and its sources](https://transitous.org/sources/). Places © OpenStreetMap contributors. Boston data provided by MassDOT. Powered by TfL Open Data. RightDoor is independent. Confirm with the operator before traveling.
+Route data from [Transitous and its sources](https://transitous.org/sources/). Places © OpenStreetMap contributors. Boston data provided by MassDOT. Powered by TfL Open Data. New York lift data obtained from the MTA. Data provided by CTA and SEPTA. Datenquelle: Wiener Linien, CC BY. RightDoor is independent. Confirm with the operator before traveling.
 
 ## Built with
 
@@ -80,7 +80,7 @@ JavaScript, Cognizant Agentic Web, Claude Sonnet 4.6, Anthropic Messages API, Cl
 
 About 212 words over 1:46. The headings are cues only. Use this script after the outing planner is live and you have tried the same questions yourself. If a result differs, describe what the page shows.
 
-**Before recording.** For the Downtown Crossing scene, ask for North Station to South Station in Boston and find the option marked Blocked. Say so on screen if you speed up a wait.
+**Before recording.** For the Downtown Crossing scene, ask for North Station to South Station in Boston and find the option marked Blocked. Say so on screen if you speed up a wait. To show the access advisor, pick a station with a lift out that day. On December 31 this worked: “I use a wheelchair. Argyle station to Clark/Lake in Chicago tomorrow, arriving by 2 pm.” Check the CTA report first, because the lift may be repaired.
 
 ## 00:00–00:12  The question
 
@@ -134,7 +134,7 @@ Try it https://rightdoor.grimp.workers.dev/
 Source https://github.com/miwas1/rightdoor
 Handoff Kit https://rightdoor.grimp.workers.dev/kit.html
 
-Route data from Transitous and its sources. Places © OpenStreetMap contributors. Boston data provided by MassDOT. Powered by TfL Open Data.
+Route data from Transitous and its sources. Places © OpenStreetMap contributors. Boston data provided by MassDOT. Powered by TfL Open Data. New York lift data obtained from the MTA. Data provided by CTA and SEPTA. Datenquelle: Wiener Linien, CC BY.
 
 ## Testing instructions for judges
 
