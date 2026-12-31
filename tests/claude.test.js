@@ -190,6 +190,11 @@ test("Tool arguments keep only declared fields, within limits", () => {
   ])
     assert.throws(() => toolInput(name, input));
 });
+test("StepFree accepts every station it says it covers", () => {
+  assert.match(guide.instructions, /every MBTA subway station and Framingham/);
+  for (const request of ["Framingham", "Park Street", "Mattapan"])
+    assert.deepEqual(toolInput("stepfree", { request }), { request });
+});
 test("Status claims are removed. Unknowns and an operator's own advice stay", () => {
   const result = cautiousText(
     "Elevator 777 is unavailable. Elevator 866 serves the same area and is available. Use elevator 866.",

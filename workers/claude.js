@@ -74,7 +74,7 @@ const catalog = {
   },
   stepfree: {
     description:
-      "Ask a separate network for one Boston station's elevator report. Send only its official station name.",
+      "Ask a separate network for one station's elevator report. It covers every MBTA subway station and Framingham. Send only the official station name. The page asks the rider first.",
     input_schema: object({ request: station }, ["request"]),
   },
 };
