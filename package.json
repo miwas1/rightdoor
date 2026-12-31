@@ -17,5 +17,8 @@
     "@playwright/test": "^1.66.1",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3"
+  },
+  "dependencies": {
+    "tz-lookup": "^6.1.25"
   }
 }

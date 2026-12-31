@@ -1,7 +1,6 @@
 import "./design.js";
 
 import { stations } from "./stations.js";
-import { cautiousText } from "./caution.js";
 const $ = (id) => document.getElementById(id);
 const time = (t) =>
   new Date(t).toLocaleTimeString("en-US", {
@@ -15,8 +14,8 @@ const options = Object.entries(stations)
   .map(([id, name]) => '<option value="' + id + '">' + name + "</option>")
   .join("");
 $("page").innerHTML = `<section class="hero"><div class="intro">
-<div class="pill">Boston · Accessible transit</div><h1>Find your<br><em>way in.</em></h1>
-<p>Plan a subway trip, compare step-free transfers and check elevator alerts before you leave.</p>
+<div class="pill">Boston · Accessible transit</div><h1>Boston<br><em>in detail.</em></h1>
+<p>Every subway change checked against MBTA platform records and live elevator alerts. For a whole outing in any city, <a href="/">start here</a>.</p>
 <a class="launch" href="#plan">Check my journey →</a></div>
 <div class="scene"><img src="/panorama.svg" alt="Illustration of a ramp leading into a transit station"><div class="ticket">Greater Boston <span>MassDOT</span></div></div></section>
 <form class="box journey" id="plan" tabindex="-1"><div class="row"><h2>Your journey</h2><span class="tag">Eastern time</span></div>
@@ -25,15 +24,8 @@ $("page").innerHTML = `<section class="hero"><div class="intro">
 <label><input id="watch" type="checkbox"> Refresh every minute</label></div>
 <button class="primary" id="go">Check trains →</button></div>
 <p>All 124 MBTA subway stations · Up to three changes · Framingham direct service. <a href="https://www.mbta.com/trip-planner">Open MBTA trip planner ↗</a></p></form>
-<form class="box ask-bar" id="ask"><label for="question">Or ask in your own words</label>
-<div class="ask-row"><input id="question" maxlength="300" autocomplete="off" required placeholder="How do I get from Harvard to Airport by wheelchair?"><button class="primary">Ask →</button></div>
-<div class="chips"><button type="button">North Station to South Station by wheelchair. Why that route?</button><button type="button">Which transfers from Harvard to Airport avoid elevator outages?</button></div></form>
 <p role="status" id="notice"></p><div id="results"></div><section id="access"><h2>Station access</h2><div class="grid" id="stations"></div></section>
 <p>Data provided by MassDOT. RightDoor is independent. Predictions change and elevator availability can change without notice. Confirm your route with the <a href="https://www.mbta.com/accessibility">MBTA accessibility team</a> or check <a href="https://www.mbta.com/alerts">official alerts</a>.</p>`;
-// Keep the answer beside the trip, ahead of the long station directory. The
-// assistant stays outside #page, whose button styles would reach into the chat.
-const credit = $("page").lastElementChild;
-$("assistant").after($("access"), credit);
 const params = new URLSearchParams(location.search);
 for (const key of ["from", "to"])
   $(key).value = Object.hasOwn(stations, params.get(key))
@@ -159,7 +151,6 @@ let version = 0,
   timer,
   expiry;
 function clear() {
-  $("evidence").hidden = true;
   clearTimeout(expiry);
   clearTimeout(timer);
   $("results").replaceChildren();
@@ -181,7 +172,7 @@ export async function check(refresh = false) {
     return;
   }
   const query = new URLSearchParams({ from, to });
-  history.replaceState(null, "", "/?" + query + location.hash);
+  history.replaceState(null, "", "/boston.html?" + query + location.hash);
   try {
     const r = await fetch("/api/journey?" + query, {
       signal: AbortSignal.timeout(13000),
@@ -197,38 +188,6 @@ export async function check(refresh = false) {
       (t) => !$("step").checked || t.accessible === true,
     );
     const best = filtered?.[0];
-    const evidence = $("evidence");
-    evidence.replaceChildren();
-    add(
-      evidence,
-      "strong",
-      data.from.name +
-        " → " +
-        data.to.name +
-        " · " +
-        time(data.checked) +
-        " ET",
-    );
-    add(
-      evidence,
-      "p",
-      best
-        ? sourceLabel(best) +
-            " arrival at " +
-            time(best.reach) +
-            " · " +
-            (best.arrivalPlatform?.name
-              ? "Arrival platform: " + best.arrivalPlatform.name
-              : "Arrival platform unverified")
-        : "No matched departure. Platform unverified.",
-    );
-    if (best?.detour) add(evidence, "p", best.detour.reason);
-    add(
-      evidence,
-      "small",
-      "Station alerts do not establish which exit you need. Confirm the step-free path with MBTA.",
-    );
-    evidence.hidden = false;
     const issues = stops.some(
       (s) =>
         !s.alertsComplete ||
@@ -390,7 +349,6 @@ export async function check(refresh = false) {
       add(directions, "small", " · Check step-free routing in Maps.");
     }
     expiry = setTimeout(() => {
-      $("evidence").hidden = true;
       out.replaceChildren();
       $("stations").replaceChildren();
       $("notice").textContent =
@@ -418,91 +376,3 @@ document.addEventListener("visibilitychange", () => {
   else clearTimeout(timer);
 });
 check();
-// Answers from a visitor's own model skip our Worker, so apply the same
-// elevator guard here before the page shows them.
-function guard(engine) {
-  const streamTurn = engine.streamTurn.bind(engine);
-  engine.streamTurn = (...args) => {
-    const stream = streamTurn(...args);
-    return {
-      steer: (text) => stream.steer(text),
-      async *[Symbol.asyncIterator]() {
-        for await (const event of stream)
-          yield event.type === "turn.completed" && event.result?.text
-            ? {
-                ...event,
-                result: {
-                  ...event.result,
-                  text: cautiousText(event.result.text),
-                },
-              }
-            : event;
-      },
-    };
-  };
-}
-// The runtime's panel lists sites. Show the second agent on this one too.
-function showAdvisor(trace) {
-  const node = document.createElement("div");
-  node.className = "ns-anode idle advisor";
-  node.innerHTML =
-    '<span class="ns-aicon" aria-hidden="true">♿</span><div class="ns-ameta"><div class="ns-aname">Access advisor</div><div class="ns-arole">checks transfers and elevators</div></div><span class="ns-adot"></span>';
-  $("ns-anodes").after(node);
-  trace.addEventListener("event", ({ detail: e }) => {
-    const state =
-      e.phase === "start" && e.kind === "run"
-        ? "idle"
-        : e.kind === "agent" && e.agent === "access_advisor"
-          ? { start: "active", end: "done" }[e.phase]
-          : null;
-    if (state) node.className = "ns-anode advisor " + state;
-  });
-}
-const assistant = import("/runtime/index.js")
-  .then(({ boot }) => boot("#agent-app", { originUrl: location.origin + "/" }))
-  .then(({ engine, trace }) => {
-    guard(engine);
-    showAdvisor(trace);
-    const log = $("ns-msgs");
-    log.tabIndex = 0;
-    log.setAttribute("role", "log");
-    log.setAttribute("aria-label", "Trip conversation");
-    log.setAttribute("aria-live", "polite");
-    log.setAttribute("aria-relevant", "additions text");
-    $("ns-input").setAttribute("aria-label", "Ask a question about your trip");
-    $("ns-send").setAttribute("aria-label", "Send trip question");
-    $("peerCheck").disabled = false;
-    $("peerCheck").onclick = () => {
-      const input = $("ns-input");
-      input.value =
-        "Ask StepFree to check elevator alerts for " +
-        stations[$("to").value] +
-        ".";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.focus();
-    };
-    return true;
-  })
-  .catch(() => {
-    $("agent-app").textContent =
-      "The assistant could not load. Reload to reconnect.";
-  });
-async function ask(text) {
-  $("assistant").scrollIntoView();
-  if (!(await assistant)) return;
-  const input = $("ns-input");
-  input.value = text;
-  $("ns-send").click();
-  $("agent-app").scrollIntoView();
-  input.focus({ preventScroll: true });
-}
-$("ask").onsubmit = (e) => {
-  e.preventDefault();
-  const text = $("question").value.trim();
-  if (text) ask(text);
-};
-for (const chip of document.querySelectorAll("#ask .chips button"))
-  chip.onclick = () => {
-    $("question").value = chip.textContent;
-    ask(chip.textContent);
-  };

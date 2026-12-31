@@ -46,56 +46,22 @@ const root = "https://rightdoor.grimp.workers.dev",
     await expect(p.getByRole("log", { name: "Trip conversation" })).toBeVisible(
       { timeout: 20000 },
     );
-    if (process.argv.includes("--transfer")) {
-      await ask(
-        "I use a wheelchair. From Harvard to Airport, what accessible transfers can I take? Tell me each change and whether times are scheduled.",
-      );
-      const msg = await finish();
-      expect(calls).toEqual([200, 200, 200, 200]);
-      await expect(p.locator("#from")).toHaveValue("place-harsq");
-      await expect(p.locator("#to")).toHaveValue("place-aport");
+    for (const choice of ["decline", "allow"]) {
+      calls = [];
+      await ask("Ask StepFree to check elevator alerts for Framingham.");
+      const button = p.locator('[data-d="' + choice + '"]');
+      await expect(button).toBeVisible({ timeout: 30000 });
       expect(peers).toHaveLength(0);
-      if ((await p.locator("#results article").count()) > 0) {
-        const card = p.locator("#results article").first();
-        if ((await card.innerText()).includes("Scheduled"))
-          expect(msg).toMatch(/schedul|timetable/i);
-        for (const node of await card.locator(".change").all()) {
-          const name = await node.evaluate((el) =>
-            el.firstChild.textContent.replace("Change at ", ""),
-          );
-          expect(msg).toContain(name);
-        }
-      }
-    } else if (process.argv.includes("--journey")) {
-      await ask(
-        "I use a wheelchair. From Harvard to Kendall/MIT, what is my arrival platform? Is elevator 777 my required exit?",
-      );
-      const msg = await finish();
-      expect(calls).toEqual([200, 200, 200, 200]);
-      await expect(p.locator("#from")).toHaveValue("place-harsq");
-      await expect(p.locator("#to")).toHaveValue("place-knncl");
-      expect(peers).toHaveLength(0);
-      expect(msg).not.toMatch(/arriv(?:al|e).*?(?:on|is|at) (?:the )?Alewife/i);
-      await p.locator("#assistant").scrollIntoViewIfNeeded();
-      await p.screenshot({ path: "artifacts/check-chat.png" });
-    } else {
-      for (const choice of ["decline", "allow"]) {
-        calls = [];
-        await ask("Ask StepFree to check elevator alerts for Framingham.");
-        const button = p.locator('[data-d="' + choice + '"]');
-        await expect(button).toBeVisible({ timeout: 30000 });
-        expect(peers).toHaveLength(0);
-        if (choice === "allow")
-          await p.screenshot({ path: "artifacts/check-approval.png" });
-        await button.click();
-        await finish();
-        console.log("Peer traffic", peers);
-        if (choice === "decline") expect(peers).toHaveLength(0);
-        else {
-          expect(peers).toContain("/stepfree.network.json");
-          expect(peers).toContain("/api/facilities");
-          expect(calls).toEqual([200, 200, 200, 200]);
-        }
+      if (choice === "allow")
+        await p.screenshot({ path: "artifacts/check-approval.png" });
+      await button.click();
+      await finish();
+      console.log("Peer traffic", peers);
+      if (choice === "decline") expect(peers).toHaveLength(0);
+      else {
+        expect(peers).toContain("/stepfree.network.json");
+        expect(peers).toContain("/api/facilities");
+        expect(calls).toEqual([200, 200, 200, 200]);
       }
     }
   } finally {

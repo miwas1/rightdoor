@@ -243,7 +243,7 @@ export function detour(legs) {
         onward.toward +
         ". Turning back at " +
         stations[turn] +
-        " brings you to the platform that has one.",
+        " brings you to the platform that has one. A step-free path through a neighbouring station may be shorter. Ask the MBTA before you travel.",
     };
   }
   return null;

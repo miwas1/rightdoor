@@ -5,21 +5,21 @@ import {
   coordinator,
   peerDocs,
   specialist,
-  rules,
-  routing,
+  guide,
   peerAgent,
+  pageTools,
 } from "./network.js";
 import { journey, facilities } from "./transit.js";
-const description =
-  "Check MBTA subway connections, timetables, train predictions, accessible boarding and current station disruptions in Greater Boston.";
+import { places, trip } from "./world.js";
+const description = guide.function.description;
 const sample_queries = [
-  "Which direct trains are predicted from Park Street to South Station?",
-  "Are there current elevator alerts at Park Street?",
-  "Which accessible transfers can I take from Harvard to Airport?",
+  "I use a wheelchair. Get me from Harvard Square to the New England Aquarium by 2 pm tomorrow, and home by 6.",
+  "King's Cross to the Cutty Sark in London, step-free, arriving by 3 pm tomorrow.",
+  "Plan a trip from Sarit Centre to Nairobi National Museum tomorrow at 10 am. I use a wheelchair.",
 ];
 const router = "https://api.anthropic.com/v1";
 const name = "rightdoor",
-  front_man = "rightdoor_guide";
+  front_man = guide.name;
 const docs = {
   "agent-manifest.json": {
     brand: "RightDoor",
@@ -44,7 +44,7 @@ const docs = {
       version: 1,
       module: "./site-actions.js",
       bridge: "./bridge/action-bridge.html",
-      agentTools: ["read_journey"],
+      agentTools: ["find_place", "plan_trip", "show_outing", "read_journey"],
     },
     deployment: {
       mode: "static",
@@ -60,25 +60,18 @@ const docs = {
   "rightdoor.network.json": {
     metadata: { description, sample_queries },
     llm_config: { model_name: model },
-    max_steps: 6,
+    max_steps: 9,
     tools: [
       {
-        name: front_man,
-        function: {
-          description,
-          parameters: {
-            type: "object",
-            properties: { request: { type: "string" } },
-            required: ["request"],
-          },
-        },
-        instructions:
-          "You are the RightDoor Boston transit guide. Delegate accessibility questions to access_advisor. Use stepfree only when explicitly requested. If declined, respect the decision. For other trips call website_read_journey. Use exact station names and leave unnamed fields unset. Summarize only current results. Times are Eastern. " +
-          rules +
-          routing,
-        tools: [specialist.name, peer + "/stepfree"],
+        ...guide,
+        tools: [
+          ...pageTools.map((t) => t.name),
+          specialist.name,
+          peer + "/stepfree",
+        ],
       },
       specialist,
+      ...pageTools,
     ],
   },
 };
@@ -94,6 +87,24 @@ export default {
       ]);
     if (!["GET", "HEAD"].includes(req.method))
       return new Response(null, { status: 405 });
+    const world = { "api/places": places, "api/trip": trip }[key];
+    if (world && !remote) {
+      const visitor = req.headers.get("CF-Connecting-IP") || "unknown";
+      if (
+        env.TRIP_LIMIT &&
+        !(await env.TRIP_LIMIT.limit({ key: visitor })).success
+      )
+        return Response.json(
+          { error: "Too many searches. Wait a minute." },
+          { status: 429, headers: { "Access-Control-Allow-Origin": "*" } },
+        );
+      const result = await world(u, env);
+      result.headers.set("Access-Control-Allow-Origin", "*");
+      return result;
+    }
+    // Links shared before outings existed point at the Boston planner.
+    if (!remote && key === "index.html" && u.searchParams.has("from"))
+      return Response.redirect(u.origin + "/boston.html" + u.search, 302);
     if (key === "api/journey" || (remote && key === "api/facilities")) {
       const result = await (remote ? facilities(u) : journey(u));
       result.headers.set("Access-Control-Allow-Origin", "*");

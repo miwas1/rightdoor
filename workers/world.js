@@ -1,0 +1,584 @@
+// Worldwide places and wheelchair trips. A public router proposes. Local
+// records check. Anything without a source stays "unknown".
+import tzlookup from "tz-lookup";
+import { minimum } from "./subway.js";
+import { parents } from "./subway-data.js";
+const ROUTER = "https://api.transitous.org/api/";
+const cut = (s, n = 160) =>
+  typeof s === "string" && s.trim()
+    ? s.replace(/\s+/g, " ").trim().slice(0, n)
+    : undefined;
+async function read(url, ttl, env, timeout = 12000) {
+  try {
+    const r = await fetch(url, {
+      headers: {
+        // Set APP_CONTACT to a site address or mailbox. The router asks for one.
+        "User-Agent":
+          env?.APP_CONTACT || "accessible-outing-planner/2.0 (open source)",
+        Accept: "application/json",
+      },
+      cf: {
+        cacheEverything: true,
+        cacheTtlByStatus: { "200-299": ttl, "300-599": -1 },
+      },
+      signal: AbortSignal.timeout(timeout),
+    });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+const reply = (body, status = 200) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const point = (s) => {
+  const m = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(s || "");
+  if (!m || Math.abs(m[1]) > 85 || Math.abs(m[2]) > 180) return null;
+  return [Number(m[1]), Number(m[2])];
+};
+const km = ([a, b], [c, d]) => {
+  const r = Math.PI / 180,
+    h =
+      Math.sin(((c - a) * r) / 2) ** 2 +
+      Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+export function localTime(ms, zone) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+      .formatToParts(ms)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+// Wall-clock time in a zone to UTC. Two passes settle daylight saving edges.
+export function toUtc(local, zone) {
+  const wanted = Date.parse(local + "Z");
+  if (
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local) ||
+    !Number.isFinite(wanted) ||
+    new Date(wanted).toISOString().slice(0, 16) !== local
+  )
+    return null;
+  let t = wanted;
+  for (let i = 0; i < 2; i++)
+    t += wanted - Date.parse(localTime(t, zone) + "Z");
+  return t;
+}
+export function access(tags) {
+  if (!tags) return { wheelchair: "unknown" };
+  const known = ["yes", "limited", "no", "designated"];
+  return {
+    wheelchair: known.includes(tags.wheelchair) ? tags.wheelchair : "unknown",
+    toilet: known.includes(tags["toilets:wheelchair"])
+      ? tags["toilets:wheelchair"]
+      : "unknown",
+    note: cut(tags["wheelchair:description"], 200),
+    hours: cut(tags.opening_hours, 120),
+    checked: cut(tags.check_date || tags["check_date:wheelchair"], 10),
+    source: "OpenStreetMap volunteers",
+  };
+}
+export async function places(url, env) {
+  const q = cut(url.searchParams.get("q"), 120),
+    near = point(url.searchParams.get("near"));
+  if (!q || q.length < 2) return reply({ error: "Name a place." }, 400);
+  const found = await read(
+    ROUTER +
+      "v1/geocode?" +
+      new URLSearchParams({
+        text: q,
+        ...(near && { place: near.join(","), placeBias: "3" }),
+      }),
+    86400,
+    env,
+  );
+  if (!Array.isArray(found))
+    return reply({ error: "Place search is unavailable." }, 502);
+  const list = [];
+  for (const x of found) {
+    const at = [x.lat, x.lon];
+    if (
+      !at.every(Number.isFinite) ||
+      list.some((y) => y.name === x.name && km(y.at, at) < 0.4)
+    )
+      continue;
+    list.push({
+      at,
+      name: cut(x.name, 90),
+      area: cut(
+        [
+          ...new Set(
+            (x.areas || [])
+              .filter((a) => a.default || a.adminLevel <= 4)
+              .sort((a, b) => b.adminLevel - a.adminLevel)
+              .map((a) => a.name),
+          ),
+        ].join(", "),
+        110,
+      ),
+      osm: x.type === "PLACE" && /^(node|way|relation)\/\d+$/.exec(x.id)?.[0],
+      stop: x.type === "STOP",
+    });
+    if (list.length === 4) break;
+  }
+  const ids = list.map((x) => x.osm).filter(Boolean);
+  const tags = new Map();
+  if (ids.length) {
+    const doc = await read(
+      "https://overpass-api.de/api/interpreter?" +
+        new URLSearchParams({
+          data: `[out:json][timeout:6];(${ids.map((i) => i.replace("/", "(") + ");").join("")});out tags;`,
+        }),
+      86400,
+      env,
+      7000,
+    );
+    for (const e of doc?.elements || []) tags.set(e.type + "/" + e.id, e.tags);
+    if (!doc) {
+      const one = await read(
+        "https://api.openstreetmap.org/api/0.6/" + ids[0] + ".json",
+        86400,
+        env,
+        5000,
+      );
+      if (one?.elements?.[0]) tags.set(ids[0], one.elements[0].tags || {});
+    }
+  }
+  return reply({
+    places: list.map(({ at, name, area, osm, stop }) => {
+      const zone = tzlookup(...at);
+      return {
+        id: at.map((n) => n.toFixed(5)).join(","),
+        name,
+        area,
+        kind: stop ? "transit stop" : "place",
+        localNow: localTime(Date.now(), zone),
+        access: access(tags.get(osm)),
+      };
+    }),
+  });
+}
+const RAIL = /SUBWAY|SUBURBAN|RAIL|METRO|HIGHSPEED|LONG_DISTANCE|FUNICULAR/;
+const plain = (s) =>
+  (s || "")
+    .toLowerCase()
+    .replace(
+      /\b(underground|rail|dlr|overground|elizabeth line)?\s*station\b/g,
+      "",
+    )
+    .replace(/\([^)]*\)/g, "")
+    .replace(/[^a-z0-9]/g, "");
+// Live elevator and lift reports, by operator. Add a city here.
+export const operators = [
+  {
+    name: "MBTA",
+    covers: (s) => s.stopId?.startsWith("us-ma-MBTA_"),
+    async load(env) {
+      const doc = await read(
+        "https://api-v3.mbta.com/alerts?filter%5Bactivity%5D=USING_WHEELCHAIR",
+        45,
+        env,
+      );
+      return doc?.data
+        ?.filter((a) => a.attributes.effect === "ELEVATOR_CLOSURE")
+        .filter((a) =>
+          a.attributes.active_period.some(
+            (p) =>
+              Date.parse(p.start) <= Date.now() &&
+              (!p.end || Date.parse(p.end) > Date.now()),
+          ),
+        )
+        .map((a) => ({
+          stops: a.attributes.informed_entity.map((e) => e.stop),
+          text: cut(a.attributes.header, 220),
+          alternative: cut(a.attributes.description, 420),
+        }));
+    },
+    match: (report, s) =>
+      report.stops.some(
+        (k) =>
+          k && (s.stopId.endsWith("_" + k) || s.parentId?.endsWith("_" + k)),
+      ),
+  },
+  {
+    name: "Transport for London",
+    // National Rail stations are not in this feed, so silence proves nothing there.
+    covers: (s) =>
+      /940GZZ/.test(s.stopId + " " + s.parentId) ||
+      (/(underground|dlr) station$/i.test(s.name) && s.lat > 51 && s.lat < 52),
+    async load(env) {
+      const doc = await read(
+        "https://api.tfl.gov.uk/Disruptions/Lifts",
+        120,
+        env,
+      );
+      return Array.isArray(doc)
+        ? doc.map((x) => ({
+            station: plain(x.stopPointName),
+            blocked: /no step[- ]free access/i.test(x.message),
+            text: cut(x.message, 300),
+          }))
+        : null;
+    },
+    match: (report, s) =>
+      report.station.length > 3 && report.station === plain(s.name),
+  },
+];
+const mbta = (s) => /^us-ma-MBTA_(.+)$/.exec(s?.stopId || "")?.[1];
+export async function inspect(legs, reports, routed = true) {
+  const checks = [],
+    add = (status, text, extra) => checks.push({ status, text, ...extra });
+  const rides = legs.filter((l) => l.mode !== "WALK"),
+    unsure = new Set();
+  for (const l of legs) {
+    if (l.mode === "WALK") {
+      if (l.guess && l.distance > 60)
+        add(
+          "unknown",
+          `No map confirms a step-free path from ${place(l.from)} to ${place(l.to)}. The distance is an estimate.`,
+        );
+      if (l.steps?.some((x) => x.relativeDirection === "STAIRS"))
+        add("blocked", "The mapped path to " + place(l.to) + " has stairs.");
+      continue;
+    }
+    if (l.cancelled) add("blocked", label(l) + " is cancelled.");
+    // The router reports a feed with no wheelchair field as not accessible, so
+    // this can only mean unconfirmed.
+    if (l.wheelchairAccessible !== "ACCESSIBLE") unsure.add(label(l));
+    for (const a of (l.alerts || []).slice(0, 2))
+      add(
+        a.effect === "NO_SERVICE" ? "blocked" : "warning",
+        cut(a.headerText, 220) || "Service alert on " + label(l) + ".",
+        { source: "Operator alert" },
+      );
+  }
+  if (unsure.size)
+    add(
+      "unknown",
+      "The timetable does not confirm wheelchair access on " +
+        [...unsure].join(", ") +
+        ".",
+    );
+  rides.slice(1).forEach((next, i) => {
+    const a = mbta(rides[i].to),
+      b = mbta(next.from);
+    if (!parents[a] || parents[a] !== parents[b]) {
+      // The looser search can assume a change that nobody has mapped.
+      if (!routed && rides[i].to.name !== next.from.name)
+        add(
+          "unknown",
+          `No map confirms a step-free path from ${rides[i].to.name} to ${next.from.name}.`,
+        );
+      else if (!routed && a !== b)
+        add("unknown", "No map confirms the change at " + next.from.name + ".");
+      return;
+    }
+    if (a === b) return;
+    const need = minimum(a, b),
+      wait = (Date.parse(next.startTime) - Date.parse(rides[i].endTime)) / 1000;
+    if (!need)
+      add(
+        "blocked",
+        "MBTA records list no wheelchair transfer between these platforms at " +
+          next.from.name +
+          ".",
+        { source: "MassDOT", station: next.from.name },
+      );
+    else if (wait < need)
+      add(
+        "blocked",
+        `The change at ${next.from.name} allows ${Math.floor(wait / 60)} minutes. A wheelchair transfer needs about ${Math.ceil(need / 60)}.`,
+        { source: "MassDOT", station: next.from.name },
+      );
+  });
+  const stations = new Map();
+  for (const l of rides)
+    for (const s of [l.from, l.to])
+      if (
+        RAIL.test(l.mode) ||
+        // Boston's Green Line is a tram that uses underground stations.
+        (l.mode === "TRAM" && parents[mbta(s)])
+      )
+        stations.set(s.name, s);
+  const silent = [];
+  for (const s of stations.values()) {
+    const operator = operators.find((o) => o.covers(s));
+    const list = operator && (await reports(operator));
+    if (!list) {
+      silent.push(s.name);
+      continue;
+    }
+    const hits = list.filter((r) => operator.match(r, s));
+    for (const r of hits)
+      add(r.blocked ? "blocked" : "warning", r.text, {
+        station: s.name,
+        source: operator.name,
+        officialAlternative: r.alternative,
+      });
+    if (!hits.length)
+      add("clear", "No lift outage reported at " + s.name + ".", {
+        source: operator.name,
+      });
+  }
+  if (silent.length)
+    add(
+      "unknown",
+      "No live lift reports connected for " +
+        silent.join(", ") +
+        ". Ask the operator before leaving.",
+    );
+  return checks;
+}
+const place = (s) =>
+  s.name === "END"
+    ? "the destination"
+    : s.name === "START"
+      ? "the start"
+      : s.name;
+// Some feeds use an internal train number as the display name.
+const label = (l) =>
+  [l.displayName, l.routeShortName, l.routeLongName, l.agencyName]
+    .map((x) => cut(x, 60))
+    .find((x) => x && !/^[A-Z]{0,3}\d{5,}$/.test(x)) ||
+  l.mode.toLowerCase().replaceAll("_", " ");
+const worst = (checks) =>
+  ["blocked", "warning", "unknown"].find((s) =>
+    checks.some((c) => c.status === s),
+  ) || "clear";
+export async function trip(url, env) {
+  const p = url.searchParams,
+    from = point(p.get("from")),
+    to = point(p.get("to")),
+    by = p.get("by") === "arrive" ? "arrive" : "depart",
+    surface = p.get("vehicles") === "surface",
+    avoid = cut(p.get("avoid"), 80);
+  if (!from || !to) return reply({ error: "Choose two places." }, 400);
+  const apart = km(from, to);
+  if (apart < 0.05)
+    return reply({ error: "Choose two different places." }, 400);
+  if (apart > 200)
+    return reply({ error: "Choose places within 200 kilometres." }, 400);
+  const zone = tzlookup(...(by === "arrive" ? to : from)),
+    now = Date.now(),
+    asked = p.get("time"),
+    time = asked ? toUtc(asked, zone) : now;
+  if (time === null)
+    return reply({ error: "Use a time like 2027-01-08T14:00." }, 400);
+  if (time < now - 300000)
+    return reply(
+      { error: "That time has passed.", localNow: localTime(now, zone) },
+      400,
+    );
+  if (time > now + 60 * 86400000)
+    return reply({ error: "Plan within the next 60 days." }, 400);
+  const nearestStation = async (at) => {
+    const stops = await read(
+      ROUTER +
+        "v1/map/stops?" +
+        new URLSearchParams({
+          min: [at[0] - 0.005, at[1] - 0.007].join(","),
+          max: [at[0] + 0.005, at[1] + 0.007].join(","),
+        }),
+      86400,
+      env,
+    );
+    return (Array.isArray(stops) ? stops : [])
+      .filter((s) => s.modes?.some((m) => RAIL.test(m)))
+      .map((s) => ({ ...s, away: km(at, [s.lat, s.lon]) }))
+      .filter((s) => s.away < 0.5)
+      .sort((a, b) => a.away - b.away)[0];
+  };
+  // Street maps often miss the ramp or lift into a station. Start or end at the
+  // station itself and say that the last stretch is not confirmed.
+  const stationSearch = async () => {
+    const [a, b] = await Promise.all([
+      nearestStation(from),
+      nearestStation(to),
+    ]);
+    if (!a && !b) return [];
+    const found = await search(false, a?.stopId, b?.stopId);
+    const stretch = (s, first, at) => ({
+      mode: "WALK",
+      guess: true,
+      from: { name: first ? "START" : s.name },
+      to: { name: first ? s.name : "END" },
+      distance: s.away * 1300,
+      startTime: new Date(at - (first ? s.away * 1300000 : 0)).toISOString(),
+      endTime: new Date(at + (first ? 0 : s.away * 1300000)).toISOString(),
+    });
+    return (found || []).map((i) => {
+      const legs = i.legs.filter(
+        (l) =>
+          l.mode !== "WALK" ||
+          !((a && l.from.name === "START") || (b && l.to.name === "END")),
+      );
+      if (!legs.length) return i;
+      if (a) legs.unshift(stretch(a, true, Date.parse(legs[0].startTime)));
+      if (b) legs.push(stretch(b, false, Date.parse(legs.at(-1).endTime)));
+      const startTime = legs[0].startTime,
+        endTime = legs.at(-1).endTime;
+      return {
+        ...i,
+        legs,
+        startTime,
+        endTime,
+        duration: (Date.parse(endTime) - Date.parse(startTime)) / 1000,
+      };
+    });
+  };
+  const search = async (routed, start, end) => {
+    const doc = await read(
+      ROUTER +
+        "v5/plan?" +
+        new URLSearchParams({
+          fromPlace: start || from.join(","),
+          toPlace: end || to.join(","),
+          time: new Date(time).toISOString(),
+          arriveBy: String(by === "arrive"),
+          pedestrianProfile: "WHEELCHAIR",
+          useRoutedTransfers: String(routed),
+          numItineraries: "6",
+          maxPreTransitTime: "1200",
+          maxPostTransitTime: "1200",
+          ...(surface && { transitModes: "BUS,TRAM" }),
+        }),
+      60,
+      env,
+    );
+    return (
+      doc?.itineraries &&
+      [...(doc.direct || []), ...doc.itineraries].map((i) => ({ ...i, routed }))
+    );
+  };
+  // Mapped changes come first. Search again without them where the map is thin,
+  // or where MBTA transfer records can check the change instead.
+  const boston = km(from, [42.36, -71.06]) < 25;
+  const loose = async () =>
+    (await Promise.all([search(false), surface ? [] : stationSearch()]))
+      .filter(Boolean)
+      .flat();
+  const [mapped, more] = await Promise.all([
+    search(true),
+    boston ? loose() : null,
+  ]);
+  const wider = more || (mapped?.length > 1 ? [] : await loose());
+  if (!mapped && !wider?.length)
+    return reply({ error: "The trip router is unavailable. Try again." }, 502);
+  const late = (i) => by === "arrive" && Date.parse(i.endTime) > time + 60000;
+  const seen = new Set(),
+    picked = [];
+  let avoided = 0;
+  for (const i of [...(mapped || []), ...(wider || [])]) {
+    if (late(i)) continue;
+    const rides = i.legs.filter((l) => l.mode !== "WALK");
+    if (
+      avoid &&
+      rides.some((l) =>
+        [l.from, l.to].some((s) => plain(s.name).includes(plain(avoid))),
+      )
+    ) {
+      avoided++;
+      continue;
+    }
+    const key = rides.map((l) => label(l) + l.from.name + l.to.name).join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    picked.push(i);
+  }
+  const cache = new Map();
+  const reports = (o) => {
+    if (!cache.has(o)) cache.set(o, o.load(env));
+    return cache.get(o);
+  };
+  const options = await Promise.all(
+    picked.slice(0, 14).map(async (i) => {
+      const checks = await inspect(i.legs, reports, i.routed);
+      const paths = i.legs.filter((l) => l.mode === "WALK");
+      return {
+        status: worst(checks),
+        leave: localTime(Date.parse(i.startTime), zone),
+        arrive: localTime(Date.parse(i.endTime), zone),
+        minutes: Math.round(i.duration / 60),
+        changes: Math.max(0, i.legs.length - paths.length - 1),
+        streetMetres: Math.round(
+          paths.reduce((n, l) => n + (l.distance || 0), 0),
+        ),
+        longestStretchMetres: Math.round(
+          Math.max(0, ...paths.map((l) => l.distance || 0)),
+        ),
+        legs: i.legs
+          .filter((l) => l.mode !== "WALK" || l.distance > 15)
+          .map((l) => ({
+            ride: l.mode === "WALK" ? null : label(l),
+            toward: l.mode === "WALK" ? undefined : cut(l.headsign, 60),
+            from: place(l.from),
+            to: place(l.to),
+            leave: localTime(Date.parse(l.startTime), zone).slice(11),
+            arrive: localTime(Date.parse(l.endTime), zone).slice(11),
+            live: l.mode === "WALK" ? undefined : !!l.realTime,
+            metres: l.mode === "WALK" ? Math.round(l.distance) : undefined,
+            usesLift:
+              l.steps?.some((s) => s.relativeDirection === "ELEVATOR") ||
+              undefined,
+          })),
+        checks,
+      };
+    }),
+  );
+  const rank = { clear: 0, unknown: 1, warning: 1, blocked: 2 };
+  const time0 = (a, b) =>
+    by === "arrive"
+      ? b.leave.localeCompare(a.leave)
+      : a.arrive.localeCompare(b.arrive);
+  options.sort((a, b) => rank[a.status] - rank[b.status] || time0(a, b));
+  // Keep the best-confirmed option, then the quickest usable ones to compare.
+  const [first, ...rest] = options;
+  rest.sort(
+    (a, b) =>
+      (a.status === "blocked") - (b.status === "blocked") || time0(a, b),
+  );
+  const shown = first ? [first, ...rest.slice(0, 2)] : [];
+  let reason;
+  if (!options.length) {
+    const near = await read(
+      ROUTER +
+        "v1/map/stops?" +
+        new URLSearchParams({
+          min: [from[0] - 0.02, from[1] - 0.02].join(","),
+          max: [from[0] + 0.02, from[1] + 0.02].join(","),
+        }),
+      86400,
+      env,
+    );
+    reason = avoided
+      ? "Every route found uses " + avoid + "."
+      : Array.isArray(near) && !near.length
+        ? "No open transit data covers the start of this trip."
+        : surface
+          ? "No wheelchair route by bus or tram fits this time."
+          : "No wheelchair route was found for this time.";
+  }
+  return reply({
+    zone,
+    localNow: localTime(now, zone),
+    request: {
+      by,
+      time: localTime(time, zone),
+      avoid,
+      vehicles: surface ? "surface" : "any",
+    },
+    options: shown,
+    reason,
+    caution:
+      "Clear means no problem was reported. It does not prove a lift is working or a path is usable.",
+    sources: "Transitous, OpenStreetMap, MassDOT, Transport for London",
+  });
+}

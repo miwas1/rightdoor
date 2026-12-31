@@ -159,7 +159,7 @@
   gap: 12px;
   margin-top: 10px;
 }
-#ask .ask-row input {
+#plan .ask-row input {
   flex: 1 1 auto;
   width: auto;
   margin: 0;
@@ -171,7 +171,7 @@
   background: #fff;
   color: inherit;
 }
-#ask .ask-row button {
+#plan .ask-row button {
   flex: 0 0 auto;
   width: auto;
   margin: 0;
@@ -182,7 +182,7 @@
   gap: 8px;
   margin-top: 12px;
 }
-#ask .chips button {
+#plan .chips button {
   width: auto;
   margin: 0;
   font: inherit;
@@ -221,8 +221,114 @@
   .ask-row {
     flex-direction: column;
   }
-  #ask .ask-row input,
-  #ask .ask-row button {
+  #plan .ask-row input,
+  #plan .ask-row button {
     width: 100%;
   }
+}
+.ask-bar > label {
+  font-size: 20px;
+}
+.manual {
+  margin-top: 18px;
+}
+.manual summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+#page .fields :is(input, select) {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 6px;
+  padding: 11px 12px;
+  font: inherit;
+  border: 1px solid #a9beb6;
+  border-radius: 10px;
+  background: #fff;
+}
+.tick {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-weight: 450;
+}
+.tick input {
+  width: 20px;
+  height: 20px;
+}
+.trips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 22px;
+}
+.trip {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-top: 6px solid #5b8f7c;
+}
+.trip.blocked {
+  border-top-color: #a3341f;
+}
+.trip.warning {
+  border-top-color: #b46a00;
+}
+.trip.unknown {
+  border-top-color: #6c7a86;
+}
+.legs,
+.checks {
+  padding-left: 20px;
+}
+.legs li {
+  margin: 10px 0;
+}
+.legs span,
+.checks small,
+.venue small {
+  display: block;
+  color: #45566a;
+  line-height: 1.45;
+}
+.checks {
+  list-style: none;
+  padding: 0;
+}
+.checks li {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eef3f0;
+}
+.checks .blocked {
+  background: #fde8e2;
+}
+.checks .warning {
+  background: #fff0da;
+}
+.checks .unknown {
+  background: #eef1f4;
+}
+.venue {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #0e493e;
+  color: #e0ffb9;
+}
+.venue small {
+  color: #fff;
+}
+.coverage {
+  margin-top: 48px;
+}
+#notice button {
+  margin-left: 8px;
 }

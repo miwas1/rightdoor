@@ -1,9 +1,22 @@
-// The one action other agentic sites may call. It reads public transit data and
-// never touches the visitor's planner.
+// Actions other agentic sites may call. They read public data and never touch the
+// visitor's planner.
 import { stations } from "/stations.js";
 import { forAgent } from "/journey-result.js";
+import * as data from "/outing-data.js";
+import { findPlace, planTrip } from "/action-types.js";
+const shared = { availability: "bridge", callerOrigins: ["*"] };
 const names = Object.values(stations);
 export function registerActions(actions) {
+  actions.register({
+    ...findPlace,
+    ...shared,
+    execute: (input) => data.findPlace(input),
+  });
+  actions.register({
+    ...planTrip,
+    ...shared,
+    execute: (input) => data.planTrip(input),
+  });
   actions.register({
     name: "read_journey",
     description:

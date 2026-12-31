@@ -1,50 +1,53 @@
-// Paid smoke test. Run explicitly with a fresh anonymous browser on production.
+// Paid checks with real Claude. Run explicitly. Usage: node tests/hosted.cjs [origin]
 const { chromium, expect } = require("@playwright/test");
+const root = process.argv[2] || "https://rightdoor.grimp.workers.dev";
+const outings = [
+  {
+    ask: "I use a wheelchair. North Station to South Station in Boston by 2 pm tomorrow. Avoid Chinatown station. Home by 6 pm.",
+    trips: 2,
+    answer: /South Station/,
+  },
+  {
+    ask: "Yaba to the National Arts Theatre in Lagos, Nigeria, tomorrow at 10 am. I use a wheelchair.",
+    trips: 0,
+    answer: /no (?:open )?(?:transit|timetable)|not (?:available|cover)/i,
+  },
+];
 (async () => {
-  const root = "https://rightdoor.grimp.workers.dev";
   const b = await chromium.launch({
     executablePath: process.env.CHROME || "/usr/bin/chromium",
   });
   try {
-    const p = await b.newPage();
-    const calls = [];
-    p.on("response", (r) => {
-      if (r.url().endsWith("/chat/completions")) calls.push(r);
-    });
-    await p.goto(root);
-    await expect(p.locator("#ns-input")).toBeEnabled({ timeout: 20000 });
-    await expect(p.locator("#ns-router")).toHaveValue(root + "/model");
-    await p.fill(
-      "#ns-input",
-      "What are the current elevator alerts at Framingham for a trip to South Station? Please name both stations.",
-    );
-    await p.click("#ns-send");
-    for (let i = 0; i < 4; i++) {
-      await expect
-        .poll(() => calls.length, { timeout: 48000 })
-        .toBeGreaterThan(i);
-      const r = calls[i];
-      expect(r.url()).toBe(root + "/model/chat/completions");
-      expect(r.request().headers().authorization).toBeUndefined();
-      console.log("Claude request", i + 1, r.status());
-      if (!r.ok()) console.log((await r.text()).slice(0, 95));
-      expect(r.status()).toBe(200);
-      const text = await r.text();
-      expect(text).toContain("claude-sonnet-4-6");
-      expect(text).toContain("msg_");
-      if (!i) expect(text).toContain("access_advisor");
-      else if (i === 1) expect(text).toContain("website_read_journey");
-      else expect(r.request().postDataJSON().messages.at(-1).role).toBe("tool");
-    }
-    await expect(p.locator("#ns-msgs .bot").last()).toContainText(
-      /Framingham/i,
-      { timeout: 15000 },
-    );
-    console.log(
-      "Claude answer:",
-      (await p.locator("#ns-msgs .bot").last().innerText()).slice(0, 460),
+    await Promise.all(
+      outings.map(async ({ ask, trips, answer }) => {
+        const p = await (await b.newContext()).newPage();
+        const steps = [];
+        p.on("response", async (r) => {
+          if (!r.url().endsWith("/chat/completions")) return;
+          const text = await r.text().catch(() => "");
+          const names = [...text.matchAll(/"name":"([a-z_]+)"/g)];
+          steps.push(r.status() + " " + names.map((x) => x[1]).join("+"));
+        });
+        await p.goto(root);
+        await expect(p.locator(".advisor")).toBeVisible({ timeout: 25000 });
+        await p.fill("#question", ask);
+        await p.locator("#plan button.primary").click();
+        const bar = p.locator(".ns-inputbar");
+        await expect(bar).toHaveAttribute("data-turn-active", "true");
+        await expect(bar).toHaveAttribute("data-turn-active", "false", {
+          timeout: 95000,
+        });
+        const said = await p.locator("#ns-msgs .bot").last().innerText();
+        console.log(ask + "\n" + steps.join("\n") + "\n" + said + "\n");
+        expect(steps.every((s) => s.startsWith("200"))).toBe(true);
+        expect(said).toMatch(answer);
+        await expect(p.locator(".trip")).toHaveCount(trips);
+      }),
     );
   } finally {
     await b.close();
   }
-})();
+})().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

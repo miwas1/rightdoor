@@ -1,39 +1,27 @@
-import { stations } from "/stations.js";
-import { forAgent } from "/journey-result.js";
+import * as data from "/outing-data.js";
+import { findPlace, planTrip } from "/action-types.js";
 export function registerActions(actions) {
+  actions.register({ ...findPlace, execute: (input) => data.findPlace(input) });
+  actions.register({ ...planTrip, execute: (input) => data.planTrip(input) });
   actions.register({
-    name: "read_journey",
+    name: "show_outing",
     description:
-      "Get current MBTA direct and connecting trains, predictions, timetables, stop accessibility and station alerts. With no arguments use the selected stations. Supported names are " +
-      Object.values(stations).join(", "),
+      "Show the chosen trips on the page, by option id. Call once, before the final answer.",
     effect: "read",
     inputSchema: {
       type: "object",
       properties: {
-        from: { type: "string", enum: Object.values(stations) },
-        to: { type: "string", enum: Object.values(stations) },
+        title: { type: "string", maxLength: 80 },
+        options: {
+          type: "array",
+          minItems: 1,
+          maxItems: 4,
+          items: { type: "string", maxLength: 12 },
+        },
       },
+      required: ["title", "options"],
       additionalProperties: false,
     },
-    async execute(input = {}) {
-      const key = (name, field) =>
-        name
-          ? Object.keys(stations).find((k) => stations[k] === name)
-          : document.getElementById(field)?.value;
-      const from = key(input.from, "from"),
-        to = key(input.to, "to");
-      if (!from || !to || from === to)
-        return { error: "Choose two different supported stations." };
-      const { check } = await import("/live.js");
-      document.getElementById("from").value = from;
-      document.getElementById("to").value = to;
-      const data = await check();
-      if (!data)
-        return {
-          error:
-            "Journey unavailable or superseded. Do not infer any conditions.",
-        };
-      return forAgent(data);
-    },
+    execute: (input) => data.showOuting(input),
   });
 }

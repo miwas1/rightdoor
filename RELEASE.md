@@ -6,9 +6,15 @@ Run node build-live.mjs and upload dist/live.mjs as a Worker module with compati
 
 To deploy, run `node build-live.mjs` and then `npx wrangler deploy -c wrangler.live.json --keep-vars`. The config names both rate limits. Wrangler keeps the existing ANTHROPIC_API_KEY secret. First confirm that `npx wrangler secret list --name rightdoor` shows it. An error that the Worker does not exist means Wrangler is signed in to the wrong account, and deploying would create a second Worker.
 
-Other agentic sites call RightDoor through bridge/action-bridge.html. It shares one read, read_journey, and any origin may frame it. After deploying, run the organizer's check_partner.mjs on https://rightdoor.grimp.workers.dev/rightdoor with `--origin https://example.org`. StepFree does not need a redeploy for this release.
+The outing planner adds the TRIP_LIMIT binding, 40 searches a minute per visitor. An outing takes about six to twelve model calls, so VISITOR_LIMIT is 40 a minute and SITE_LIMIT 120. Both were lower before and the change raises the most this site can spend. Set a spending limit with Anthropic.
 
-Run node tests/access.cjs --transfer to compare the live advisor with each transfer in the first itinerary. Verify with npm test, tests/live.cjs and tests/hosted.cjs. The official checker makes its paid probe through the production Worker. No GitHub credential for Anthropic is necessary. Require PASS for P2 as well as the overall result.
+Transitous is free for open-source, non-commercial use. It asks each app to send a contact in its User-Agent and to get in touch before exceeding about 720 trip searches a day. Set the APP_CONTACT variable to a public address you are happy to share. Without it the Worker sends a generic name. Search results are cached for a minute, places for a day.
+
+Run `node tests/hosted.cjs` for two paid outings with real Claude. It accepts another origin as its argument.
+
+Other agentic sites call RightDoor through bridge/action-bridge.html. It shares three reads, find_place, plan_trip and read_journey, and any origin may frame it. After deploying, run the organizer's check_partner.mjs on https://rightdoor.grimp.workers.dev/rightdoor with `--origin https://example.org`. StepFree does not need a redeploy for this release.
+
+Verify with npm test, tests/live.cjs and tests/hosted.cjs. The official checker makes its paid probe through the production Worker. No GitHub credential for Anthropic is necessary. Require PASS for P2 as well as the overall result.
 
 StepFree runs as rightdoor-stepfree.grimp.workers.dev with deployment c9381569cd164142bc00bfef4a9c548b. Its named network is /stepfree. The same bundle uses the request origin to serve the peer manifest and action bridge. Preserve the production origin allowlist. Never copy the coordinator secret or bindings to the peer. Use the official check_partner.mjs with the coordinator origin after changes. Verify both decline and approval using tests/access.cjs. Browser consent precedes every first contact, with an optional always-allow choice.
 

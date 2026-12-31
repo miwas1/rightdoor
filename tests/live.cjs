@@ -1,3 +1,4 @@
+// Free production checks. No model is called.
 const { chromium, expect } = require("@playwright/test"),
   { default: Axe } = require("@axe-core/playwright");
 const root = process.env.PUBLIC_ORIGIN || "https://rightdoor.grimp.workers.dev";
@@ -5,100 +6,87 @@ const root = process.env.PUBLIC_ORIGIN || "https://rightdoor.grimp.workers.dev";
   const b = await chromium.launch({
     executablePath: process.env.CHROME || "/usr/bin/chromium",
   });
-  try {
-    const ctx = await b.newContext({ viewport: { width: 1400, height: 960 } });
-    const page = await ctx.newPage();
-    const errors = [];
+  const errors = [];
+  const open = async (path, viewport = { width: 1400, height: 960 }) => {
+    const page = await (await b.newContext({ viewport })).newPage();
     page.on("pageerror", (e) => errors.push(e.message));
-    page.on("response", (r) => {
-      if (!r.ok()) console.log(r.status(), r.url());
-    });
-    await page.goto(root);
-    await expect(page.locator("#notice")).toContainText("Checked", {
-      timeout: 20000,
-    });
+    await page.goto(root + path);
+    return page;
+  };
+  const scan = async (page) => {
+    const issues = (await new Axe({ page }).analyze()).violations;
+    expect(issues.map((x) => [x.id, x.nodes[0].target])).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  };
+  const outing = async (from, to, zone) => {
+    const page = await open("/", { width: 390, height: 844 });
+    await page.locator(".manual summary").click();
+    await page.fill("#from", from);
+    await page.fill("#to", to);
+    await page.locator("#manual button").click();
+    await expect(page.locator(".trip").first()).toBeVisible({ timeout: 45000 });
+    await expect(page.locator(".trip").first()).toContainText(zone);
+    await scan(page);
+  };
+  const home = async () => {
+    const page = await open("/");
     await expect(page.locator(".skip")).toHaveAttribute("href", "#plan");
     await expect(page.locator("#ns-input")).toHaveAccessibleName(
       "Ask a question about your trip",
-      { timeout: 15000 },
+      { timeout: 20000 },
     );
     await expect(
       page.getByRole("log", { name: "Trip conversation" }),
     ).toHaveAttribute("aria-live", "polite");
-    // Exercise actual cross-origin browser reads from an isolated consumer.
-    const consumer = await ctx.newPage();
-    await consumer.route("https://consumer.invalid/", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: "<title>API consumer</title>",
-      }),
-    );
-    await consumer.goto("https://consumer.invalid/");
-    const pair = await consumer.evaluate(async (origin) => {
-      const r = await fetch(
-        origin + "/api/journey?from=place-harsq&to=place-knncl",
-        { credentials: "omit" },
-      );
-      const data = await r.json();
-      return [data.from.name, data.to.name];
-    }, root);
-    expect(pair).toEqual(["Harvard", "Kendall/MIT"]);
-    await consumer.close();
-    await page.screenshot({ path: "/tmp/transit.png" });
-
-    await expect(page.locator("#ns-input")).toBeEnabled({ timeout: 15000 });
-    await expect(page.locator("body")).not.toContainText("API key required");
     await expect(page.locator("#ns-router")).toHaveValue(root + "/model");
-    await expect(page.locator("#stations h3")).toHaveText([
-      "Park Street",
-      "South Station",
-    ]);
-    await expect(page.locator("body")).not.toContainText(
-      /Alder Hall|fictional|scripted demo|Fleetline/i,
+    await expect(page.locator(".advisor")).toBeVisible();
+    // The question box keeps its width beside the button.
+    const box = await page.locator("#question").boundingBox();
+    expect(box.width).toBeGreaterThan(600);
+    await scan(page);
+  };
+  const uncovered = async () => {
+    const r = await fetch(
+      root + "/api/trip?from=6.4965,3.3841&to=6.4748,3.3688",
     );
-    await page.selectOption("#to", "place-pktrm");
-    await expect(page.locator("#notice")).toContainText("different stations");
-    await page.selectOption("#to", "place-harsq");
+    const body = await r.json();
+    expect(r.headers.get("access-control-allow-origin")).toBe("*");
+    expect(body.options).toEqual([]);
+    expect(body.reason).toMatch(/open transit data|wheelchair route/);
+  };
+  const boston = async () => {
+    const page = await open("/?from=place-matt&to=place-wondl");
+    await expect(page).toHaveURL(/boston\.html\?from=place-matt/);
     await expect(page.locator("#notice")).toContainText("Checked", {
-      timeout: 20000,
+      timeout: 25000,
     });
     await expect(page.locator("#from option")).toHaveCount(125);
-    await page.goto(root + "/?from=place-matt&to=place-wondl");
-    await expect(page.locator("#notice")).toContainText("Checked", {
-      timeout: 20000,
-    });
     await expect(page.locator("#results h2")).toHaveText("Connecting trains");
-    if (await page.locator("#results article").count()) {
-      await expect(
-        page.locator("#results article").first().locator(".change"),
-      ).toHaveCount(3);
-    }
-    await page.locator("#watch").check();
-    const messages = page.locator("#ns-msgs");
-    await expect(messages).toHaveAttribute("tabindex", "0");
-    expect(
-      await page.evaluate(
-        () =>
-          document.querySelector(".ns-chat").getBoundingClientRect().bottom <=
-          document
-            .querySelector('[data-ns-slot="settings"]')
-            .getBoundingClientRect().top +
-            1,
+    await scan(page);
+    await scan(await open("/kit.html", { width: 390, height: 844 }));
+  };
+  try {
+    await Promise.all([
+      home(),
+      uncovered(),
+      boston(),
+      outing(
+        "King's Cross and St Pancras London",
+        "Cutty Sark Greenwich",
+        "London",
       ),
-    ).toBe(true);
-    await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ["", "/kit.html"]) {
-      if (path) await page.goto(root + path);
-      const issues = (await new Axe({ page }).analyze()).violations;
-      console.log(issues.map((x) => [x.id, x.nodes[0].target]));
-      expect(issues).toHaveLength(0);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBe(390);
-    }
+      outing("Sarit Centre Nairobi", "Nairobi National Museum", "Nairobi"),
+    ]);
     expect(errors).toEqual([]);
-    console.log("Live transit browser checks passed");
+    console.log("Public outing checks passed");
   } finally {
     await b.close();
   }
-})();
+})().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

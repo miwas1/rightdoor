@@ -3,8 +3,11 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
+  /><meta
+    name="description"
+    content="Plan a step-free outing by public transit. RightDoor checks the venue, the route and the lifts, then replans when something is in the way."
   /><link rel="icon" href="/mark.svg" /><title>
-    RightDoor · Boston accessible transit</title
+    RightDoor · Accessible outings by public transit</title
   ><link rel="stylesheet" href="/assistant.css" /><link
     rel="stylesheet"
     href="/style.css"
@@ -13,30 +16,82 @@
     <a class="skip" href="#plan">Skip to trip planner</a>
     <header></header>
     <main>
-      <div id="page"></div>
-      <section id="assistant" class="assistant">
-        <h2>Ask Claude about your trip</h2>
-        <p>
-          Ask about train times, elevators or service changes. RightDoor covers
-          Claude usage. Your question and station results go to Anthropic. Leave
-          out personal details.
-        </p>
-        <p>
-          <a href="#plan">View the selected trip ↑</a> ·
-          <a href="https://www.mbta.com/alerts">Official MBTA alerts ↗</a>
-        </p>
-        <details class="partner">
-          <summary>Check your destination with StepFree</summary>
-          <p>
-            StepFree is RightDoor’s separately hosted elevator network. Prepare
-            a question, then send it and review the request before connecting.
-            The network checks MassDOT records for the destination.
-          </p>
-          <button type="button" id="peerCheck" disabled>
-            Prepare destination check
-          </button>
+      <div id="page">
+        <section class="hero">
+          <div class="intro">
+            <div class="pill">Step-free outings by public transit</div>
+            <h1>Will I get<br /><em>there and back?</em></h1>
+            <p>
+              Say where you’re going. RightDoor checks the venue, the route and
+              the lifts, and finds another way when something is broken.
+            </p>
+            <a class="launch" href="#plan">Plan an outing →</a>
+          </div>
+          <div class="scene">
+            <img
+              src="/panorama.svg"
+              alt="Illustration of a ramp leading into a transit station"
+            />
+          </div>
+        </section>
+        <form class="box ask-bar" id="plan" tabindex="-1">
+          <label for="question">Where do you need to be, and when?</label>
+          <div class="ask-row">
+            <input
+              id="question"
+              maxlength="400"
+              autocomplete="off"
+              required
+              placeholder="From the station to the museum by 2 pm tomorrow, and home by 6"
+            /><button class="primary">Plan it →</button>
+          </div>
+          <div class="chips" aria-label="Examples"></div>
+        </form>
+        <details class="box manual">
+          <summary>Fill in one trip yourself, without AI</summary>
+          <form id="manual">
+            <div class="fields">
+              <label
+                >From<input
+                  id="from"
+                  maxlength="120"
+                  required
+                  placeholder="Place and city"
+              /></label>
+              <label
+                >To<input
+                  id="to"
+                  maxlength="120"
+                  required
+                  placeholder="Place and city"
+              /></label>
+              <label
+                >When<select id="by">
+                  <option value="arrive">Arrive by</option>
+                  <option value="depart">Leave at</option>
+                </select></label
+              >
+              <label
+                >Local time<input id="time" type="datetime-local" required
+              /></label>
+            </div>
+            <label class="tick"
+              ><input id="surface" type="checkbox" /> Buses and trams only, to
+              avoid lifts</label
+            >
+            <button class="primary">Check this trip →</button>
+          </form>
         </details>
-        <div id="evidence" hidden></div>
+        <p role="status" id="notice"></p>
+        <section id="outing" aria-label="Your outing"></section>
+      </div>
+      <section id="assistant" class="assistant">
+        <h2>Ask RightDoor</h2>
+        <p>
+          It looks up places, compares trips and tries again when a step is
+          blocked. RightDoor pays for Claude, or use your own model below. Your
+          messages and trip results go to the model. Leave out personal details.
+        </p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
@@ -46,8 +101,40 @@
           <div data-ns-slot="settings"></div>
         </div>
       </section>
+      <section class="coverage">
+        <h2>What it can and cannot tell you</h2>
+        <div class="grid">
+          <div class="box">
+            <h3>Routes</h3>
+            <p>
+              Trips come from the open timetables that cities publish worldwide.
+              Where none exist, RightDoor says so. Some large cities, including
+              Lagos, have no open timetable yet.
+            </p>
+          </div>
+          <div class="box">
+            <h3>Lifts and platforms</h3>
+            <p>
+              Live lift reports are connected for Boston and for the London
+              Underground and DLR. Elsewhere lifts are marked unknown. In
+              Boston, changes are also checked against
+              <a href="/boston.html">platform records</a>.
+            </p>
+          </div>
+        </div>
+        <p>
+          Route data from
+          <a href="https://transitous.org/sources/"
+            >Transitous and its sources</a
+          >. Places and access records ©
+          <a href="https://www.openstreetmap.org/copyright"
+            >OpenStreetMap contributors</a
+          >. Boston data provided by MassDOT. Powered by TfL Open Data.
+          RightDoor is independent and never guarantees access. Confirm with the
+          operator and the venue.
+        </p>
+      </section>
     </main>
-    <dialog></dialog>
-    <script type="module" src="/live.js"></script>
+    <script type="module" src="/outing.js"></script>
   </body>
 </html>

@@ -1,4 +1,14 @@
-# Station status data
+# Data sources
+
+## Worldwide outings
+
+[Transitous](https://transitous.org/api/) finds places and wheelchair trips from open timetables and OpenStreetMap paths. RightDoor searches with mapped changes first. Where few results exist, it adds a wider search and trips from the nearest rail station, and labels every unmapped stretch unconfirmed. The router reports a timetable with no wheelchair field as not accessible, so RightDoor calls that unconfirmed too. Attribution links appear on the page.
+
+Venue access comes from OpenStreetMap tags through the Overpass API. Volunteers maintain them, so a record can be missing or old. The page shows the date when one is recorded.
+
+Live lift reports cover the MBTA, and Transport for London’s Underground and DLR stations. London’s National Rail stations are outside that feed and stay unconfirmed. Elsewhere no lift source is connected. To add an operator, extend `operators` in workers/world.js.
+
+# Boston station status data
 
 The live planner queries the [MBTA v3 API](https://www.mbta.com/developers/v3-api) for stops, elevator facilities, alerts and predictions including trip details. All 124 parent stations on the Red, Blue, Orange, Mattapan and Green B/C/D/E patterns are included. Framingham remains a separate direct-service option. The Silver Line is bus rapid transit. The directory was checked against V3 stops for route types 0 and 1. Matching requires a common trip and route, increasing stop order, future departure and later arrival. Times are shown in Boston local time. V3 schedules cover a three-hour window with an early morning start during the overnight gap. The service day extends past midnight. The app labels timetable times and platforms separately and suppresses scheduled copies of trips seen in predictions, including cancellations. A missing prediction feed is flagged. Fare comparisons and reservations are outside this feed. A train flag alone cannot establish a usable station path.
 

@@ -2,117 +2,115 @@
 
 **Elevator pitch**
 
-One broken elevator can send a wheelchair user past their stop and back. RightDoor finds the subway transfers that still work in Boston and explains why.
+Will I get there, and get home? RightDoor plans accessible outings by public transit, checks each step and finds another way when something is blocked.
 
 ## Inspiration
 
-When an elevator breaks, a rider needs more than a list of outages. Can I still get to Airport from Harvard? Where should I change trains? Will I have enough time to get from one platform to the next?
+For someone who uses a wheelchair, a route is only the start. The venue may have a step. The change may have no lift. The way home may break after they arrive. Trip planners answer one piece at a time and rarely say what they don’t know.
 
-I built RightDoor to put those answers together before someone leaves home.
+I live in Lagos, which has no open timetable for apps to use. That shaped the main rule here. When nobody has confirmed something, RightDoor says so.
 
 ## What it does
 
-Ask a question or choose any two of the MBTA’s 124 subway stations. RightDoor checks direct service and connections with up to three changes across the Red, Orange, Blue, Green B/C/D/E and Mattapan lines. Each leg tells you whether the time comes from a live prediction or a published schedule.
+Ask for a whole outing in plain words, such as “Harvard Square to the aquarium by 2 pm tomorrow, and home by 6.” RightDoor finds the places, reads the venue’s access record, searches wheelchair trips in both directions and checks them. If a step is blocked, it searches again another way. The chosen trips appear on the page with times, distances outside vehicles and every check.
 
-Take North Station to South Station. The simple change is at Park Street. When an elevator there is out of service, RightDoor sends a wheelchair user past Downtown Crossing to Tufts Medical Center, then back to Downtown Crossing for the Red Line. That looks like a mistake until you know the reason. MBTA transfer records list no wheelchair transfer from the southbound Orange Line platform to the Red Line. Coming back puts the rider on the platform that has one. RightDoor says so in plain words on the trip card and in chat.
+It works in any city whose timetables are in the open Transitous network. I tested London, Nairobi, New York, Paris, Tokyo and Boston. In Lagos it reports that no open data covers the trip.
 
-Each change also shows the minutes between trains beside the time a wheelchair transfer needs. Riders can see the math, compare alternatives and check the underlying alerts.
+Every check has one of four labels. Blocked is a reported problem. Warning needs judgement. Unconfirmed means nobody has said. No report means a source that covers the station lists nothing, which is not proof.
+
+You can also fill in a trip by hand without AI, and ask the page to check your trips again every five minutes.
 
 ## Why this needs agents
 
-A list of outages says what is broken. A rider wants to know what that does to their trip. The guide turns an everyday question into a station pair, the accessibility advisor runs the planner and explains the result, and a partner network on another site can check the destination. Each step uses the same evidence the rider sees on the page. Other agentic websites can put the same question to RightDoor for their own visitors.
+The rider’s request has several parts, and the right next step depends on what each one finds. The guide decides which places to look up, how to split the outing and which trips to compare. When a trip is blocked, it passes the exact problem to an access advisor, which changes one thing at a time. It can avoid a station, use only buses and trams, or shift the time. A fixed form cannot do that.
+
+The agents choose. Ordinary code finds routes and applies the checks, so a model never invents a train or decides that a lift works.
 
 ## How I built it
 
-I used the Cognizant Agentic Web browser runtime to connect a trip guide and an accessibility advisor. Claude Sonnet 4.6 interprets the question and the advisor calls the website’s journey action. The action changes the station selectors, runs the planner and returns the same evidence the rider can inspect. The Cloudflare Worker keeps the Anthropic key server-side. Visitors need neither a login nor a key.
+The Cognizant Agentic Web runtime runs both agents in the visitor’s browser. They call actions on the page to find places, plan trips and show the result. A Cloudflare Worker reads Transitous, OpenStreetMap, MBTA and Transport for London data.
 
-The routing code matches trains by trip, route, stop order and time. It checks the actual platform pair in MBTA transfer records, applies the wheelchair timing and buffer, and screens each interchange against current alerts. The model explains the result. The planner also works on its own.
+A general router can be wrong about access. In Boston it proposed a change at Downtown Crossing between two platforms where MBTA records list no wheelchair transfer. RightDoor compares each Boston change with those records and marks it blocked. Live lift reports are connected for Boston, and for the London Underground and DLR.
 
-For a second check, the rider can ask StepFree, a separate network I host on another origin, to read the destination’s elevator records. The browser asks before first contact. The request shares the station name with StepFree, leaving the conversation behind.
-
-Other sites can call RightDoor too. Its action bridge shares one read-only action, and the calling site’s visitor approves the first contact.
+For a second opinion near Boston, the guide can ask StepFree, a separate network I host on another origin. Other agentic sites can call RightDoor through its action bridge. Each first contact needs the visitor’s approval.
 
 ## Security and privacy
 
 - The Anthropic key stays encrypted on the Worker, with per-visitor and site-wide rate limits. A visitor’s own key goes straight from their browser to the provider they chose.
-- The Worker rebuilds every hosted request. It accepts only the published agents, tools and station names, so a page visitor cannot turn it into a general chatbot.
+- The Worker rebuilds every hosted request. It accepts only the published agents, and each agent only gets its own tools and declared fields. A page visitor cannot turn it into a general chatbot.
 - Tool results are treated as data. A filter removes any claim that an elevator is working before the answer appears, on RightDoor’s model and on a visitor’s own.
 - Nothing contacts a partner site before the visitor agrees. StepFree receives a station name, never the conversation.
 - The bridge shares public transit data and cannot see the calling page.
 
 ## Challenges I ran into
 
-An alert for one elevator cannot establish which exit a rider needs. A scheduled platform can also change. I separated timetable information from predictions and restricted the assistant’s platform evidence to live predictions. RightDoor excludes interchanges with reported elevator closures or incomplete alert coverage. That conservative choice can rule out a usable path. No result guarantees a step-free trip.
+Silence was the hardest data to handle. Some timetables leave out wheelchair access, and the router reports that gap the same way it reports a refusal. London’s lift feed does not cover every National Rail station. I label both unconfirmed.
+
+An earlier version also explained a Boston detour with too much confidence. It looked only at transfers inside one station and missed a route through a concourse to the next. That taught me to state what the records show and stop there.
 
 ## Accomplishments
 
-I checked structural connectivity for all 15,252 ordered pairs of distinct subway stations. That measures network coverage, not service at a particular time. The [release checks](https://github.com/miwas1/rightdoor/actions/runs/52941415101) passed 138 automated tests and the organizer’s full Stage 1 checker, including real model inference and partner consent.
-
-## What I learned
-
-Showing the minutes between trains matters as much as naming the station. A rider can use the margin to decide whether to take that connection or look for a later one.
+The same build plans trips in several countries and says plainly where it cannot. Unit tests cover time zones, blocked transfers, failed feeds and missing coverage. The organizer’s Stage 1 checker passes.
 
 ## What’s next
 
-I want to test the experience with wheelchair users and screen-reader users, then add verified indoor paths so the planner can distinguish an affected transfer from an unaffected one in the same station.
+I want wheelchair users to test it. Then I want to add indoor paths, more cities’ lift reports and transfers between neighbouring stations. I would also like to help publish an open timetable for Lagos.
 
 ## Tools for other builders
 
-Any open agentic website can add RightDoor as a partner with two manifest entries. The [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) shows them. It also includes a credential-free, cross-origin journey API, a JavaScript download and a schema. Another website can show transfer timing and station warnings without rebuilding the planner. The [source code](https://github.com/miwas1/rightdoor) is available under Apache 2.0.
+Any open agentic website can add RightDoor as a partner with two manifest entries. The [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) shows them. The bridge shares place search, trip planning with access checks and the detailed Boston subway journey. The [source code](https://github.com/miwas1/rightdoor) is available under Apache 2.0.
 
-Data provided by MassDOT. RightDoor is independent. Check current MBTA conditions before traveling.
+Route data from [Transitous and its sources](https://transitous.org/sources/). Places © OpenStreetMap contributors. Boston data provided by MassDOT. Powered by TfL Open Data. RightDoor is independent. Confirm with the operator before traveling.
 
 ## Built with
 
-JavaScript, Cognizant Agentic Web, Claude Sonnet 4.6, Anthropic Messages API, Cloudflare Workers, MBTA V3 API, GTFS, Playwright, axe-core, GitHub Actions.
+JavaScript, Cognizant Agentic Web, Claude Sonnet 4.6, Anthropic Messages API, Cloudflare Workers, Transitous, OpenStreetMap, MBTA V3 API, GTFS, TfL Unified API, Playwright, axe-core, GitHub Actions.
 
 ## Try it
 
 - [Live website](https://rightdoor.grimp.workers.dev/)
-- [North Station to South Station](https://rightdoor.grimp.workers.dev/?from=place-north&to=place-sstat)
-- [Harvard to Airport](https://rightdoor.grimp.workers.dev/?from=place-harsq&to=place-aport)
-- [Mattapan to Wonderland](https://rightdoor.grimp.workers.dev/?from=place-matt&to=place-wondl)
+- [Boston subway detail](https://rightdoor.grimp.workers.dev/boston.html)
 - [Public repository](https://github.com/miwas1/rightdoor)
 
 ---
 
 # Entrant narration
 
-About 226 words over 1:46. Start with the first frame. The headings are cues only. Say “M B T A”. This script replaces the earlier Harvard to Airport cut, so record new footage of the current site.
+About 212 words over 1:46. The headings are cues only. Use this script after the outing planner is live and you have tried the same questions yourself. If a result differs, describe what the page shows.
 
-**Before recording.** Open [North Station to South Station](https://rightdoor.grimp.workers.dev/?from=place-north&to=place-sstat) and check that the first trip shows “Why pass Downtown Crossing?”. It appears while Park Street is excluded from transfers. Elevator 979 there went out of service on December 30, 2026 with no published end date. If it has reopened, the direct change at Park Street is the right answer. Use Harvard to Airport and describe whatever the page shows that day. Record in the daytime in Boston so the trains show live predictions. Say so on screen if you speed up a wait.
+**Before recording.** For the Downtown Crossing scene, ask for North Station to South Station in Boston and find the option marked Blocked. Say so on screen if you speed up a wait.
 
-## 00:00–00:13  The problem
+## 00:00–00:12  The question
 
-One elevator is out at Park Street in Boston. If you use a wheelchair, that can send you past your stop and back again. An outage list tells you what’s broken. RightDoor tells you what it does to your trip.
+If you use a wheelchair, the question isn’t which train to take. It’s whether you’ll get there, and get home. One broken lift can end the day.
 
-## 00:13–00:26  Ask
+## 00:12–00:24  Ask
 
-I ask how to get from North Station to South Station. Two agents run in my browser, a guide and an accessibility advisor. No login and no key.
+I ask RightDoor for a whole outing, there and back, in plain words. It works in cities around the world that publish open timetables. No login and no key.
 
-## 00:26–00:46  The surprise
+## 00:24–00:42  Watch it work
 
-The answer looks wrong at first. Ride the Orange Line past Downtown Crossing to Tufts Medical Center, then turn around and come back. Here’s why. MBTA records list no wheelchair transfer from this platform to the Red Line. Coming back puts me on the platform that has one.
+Two agents run in my browser. The guide finds the places, reads the venue’s access record and compares trips. When a step is blocked, it hands the problem to an access advisor, which looks for another way.
 
-## 00:46–00:57  The timing
+## 00:42–00:58  Why checking matters
 
-Each change shows the minutes between trains and how long the wheelchair transfer needs. Every time is marked predicted or scheduled.
+Here’s why that matters. In Boston, a worldwide route planner suggests a quick change at Downtown Crossing. The transit agency’s own records list no wheelchair transfer between those platforms. RightDoor marks it blocked.
 
-## 00:57–01:07  The evidence
+## 00:58–01:12  The plan
 
-Park Street would be the simple change. Here’s the live elevator alert that rules it out.
+Each trip shows its times, the distance outside vehicles and every check. Unconfirmed means nobody has confirmed it. RightDoor never turns silence into a promise.
 
-## 01:07–01:22  Ask permission
+## 01:12–01:22  Another city
 
-For a second check, my assistant can ask StepFree, a separate network I host on another site. My browser waits for my permission, and shares only the station name.
+Same question, another city. Here’s Nairobi, with what the timetable confirms and what it doesn’t.
 
-## 01:22–01:36  Open to other sites
+## 01:22–01:34  Open to other sites
 
-It works the other way too. Any agentic website can call RightDoor for its own visitors, once they agree. The action is read-only and can’t see their page.
+Other agentic websites can call RightDoor for their own visitors, once they agree. The shared actions only read public data.
 
-## 01:36–01:46  Close
+## 01:34–01:46  Close
 
-RightDoor covers all one hundred twenty-four subway stations, and it’s open source. Try your own trip.
+I built this from Lagos, where no open timetable exists yet. When one is published, RightDoor can use it. It’s open source. Try your own trip.
 
 ---
 
@@ -124,40 +122,36 @@ Record the current site in a browser and narrate it with the script above. A voi
 
 **Suggested video title**
 
-RightDoor | Why a wheelchair user rides past their stop
+RightDoor | Will I get there, and get home?
 
 **Suggested YouTube description**
 
-One elevator closure can send a wheelchair user past their stop and back. RightDoor finds the transfers that still work across all 124 MBTA subway stations and explains why. Alerts and train times were current at recording and can change.
+RightDoor plans accessible outings by public transit. It checks the venue, the route and the lifts, and finds another way when a step is blocked. Results were current at recording and can change.
 
 Try it https://rightdoor.grimp.workers.dev/
 Source https://github.com/miwas1/rightdoor
 Handoff Kit https://rightdoor.grimp.workers.dev/kit.html
 
-Data provided by MassDOT. RightDoor is independent. Confirm station conditions with the MBTA before travel.
+Route data from Transitous and its sources. Places © OpenStreetMap contributors. Boston data provided by MassDOT. Powered by TfL Open Data.
 
 ## Testing instructions for judges
 
-1. Open https://rightdoor.grimp.workers.dev/ in a fresh browser. No account or API key is required.
-2. Under the planner, choose **North Station to South Station by wheelchair. Why that route?** Watch the access advisor work in the agent panel.
-3. Compare the answer with the trip card, transfer times and station alerts above it. While Park Street is excluded, the card explains the turn at Tufts Medical Center. Conditions change. If the elevator has reopened, expect the simpler change at Park Street. Send another message while an answer is loading to steer it.
-4. Expand **Check your destination with StepFree**, choose **Prepare destination check**, send the request and inspect the approval card. Allow it to read Airport records, or decline to keep the planner local to RightDoor.
-5. Try https://rightdoor.grimp.workers.dev/?from=place-matt&to=place-wondl for a longer trip. Open https://rightdoor.grimp.workers.dev/kit.html to inspect the public API and Handoff Kit.
+1. Open https://rightdoor.grimp.workers.dev/ in a fresh browser. No account or key is required.
+2. Choose the first example, an outing in Boston with a trip home. Watch the agents work, then compare the answer with the trip cards.
+3. Ask for a trip in your own city. If no open timetable covers it, RightDoor says so.
+4. Ask for North Station to South Station in Boston. Look for a change marked Blocked by MBTA records.
+5. Open “Fill in one trip yourself, without AI” to use the same checks with no model.
+6. To use your own model, open AI model settings under the chat. Any OpenAI-compatible provider that supports tool calls should work.
 
 ## Gallery captions
 
-These captures show the earlier layout. Retake them with the new video, and lead with the North Station trip card that explains the detour.
+Take new captures from the outing planner. The files in artifacts show the earlier Boston-only version.
 
-Use 04 as the cover. The numbered PNGs are unaltered captures from the production walkthrough.
-
-1. Choose from all 124 MBTA subway stations or start with a question.
-2. Claude explains the two changes and identifies the timetable as the source.
-3. RightDoor excludes Park Street and Haymarket from this search.
-4. Eleven minutes between trains at Downtown Crossing, with seven recommended for the wheelchair transfer.
-5. MBTA reports elevator 979 at Park Street and 905 at Haymarket out of service.
-6. The browser asks permission before contacting StepFree.
-7. Airport has four listed elevators. A directory entry cannot guarantee availability.
-8. Mattapan to Wonderland by way of Ashmont, Downtown Crossing and State.
-9. Other websites can reuse the public journey endpoint and open-source Handoff Kit.
+1. Ask for a whole outing, or fill in one trip by hand.
+2. Each trip shows times, distance outside vehicles and every check.
+3. MBTA records block a change that a general route planner suggested.
+4. The access advisor looks for another way.
+5. The same planner in another city, with unconfirmed parts labelled.
+6. The browser asks before contacting another site.
 
 Submit before January 11, 2027 at 8 AM Pacific, 5 PM Lagos. Keep both sites and Claude funding available through January 18 at 5 PM Pacific.
