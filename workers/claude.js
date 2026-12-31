@@ -168,8 +168,8 @@ function build(payload, agents) {
     model,
     system:
       instructions +
-      " Only answer Greater Boston transit and accessibility questions. Decline unrelated requests. In at most 100 words, use everyday language. A directory entry, alternative described for boarding, or absence of a closure NEVER establishes working equipment. Report only listed locations and reported closures. Do not recommend an elevator, state one works or is available, or apply boarding instructions to exits. Never show JSON field names or markup. State the verified platform or that it cannot be confirmed. Never assign an elevator to a rider.",
-    max_tokens: answer ? 600 : 160,
+      " Only answer Greater Boston transit and accessibility questions. Decline unrelated requests. Use everyday language. For connections summarize just the first itinerary, each change and the time source in one short paragraph. Do not repeat each platform. Keep answers under 100 words. A directory entry, alternative described for boarding, or absence of a closure NEVER establishes working equipment. Report only listed locations and reported closures. Do not recommend an elevator, state one works or is available, or apply boarding instructions to exits. Never show JSON field names or markup. State the verified platform or that it cannot be confirmed. Never assign an elevator to a rider.",
+    max_tokens: answer ? 1024 : 160,
     messages,
     tools,
     tool_choice: answer

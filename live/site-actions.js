@@ -58,7 +58,7 @@ export function registerActions(actions) {
         ...data,
         checked: time(data.checked),
         trips:
-          data.trips?.slice(0, data.requiresTransfer ? 2 : 4).map((t) => ({
+          data.trips?.slice(0, data.requiresTransfer ? 1 : 4).map((t) => ({
             ...t,
             legs: t.legs?.map((l) => ({
               ...l,

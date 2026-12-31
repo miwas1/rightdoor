@@ -46,7 +46,27 @@ const root = "https://rightdoor.grimp.workers.dev",
     await expect(p.getByRole("log", { name: "Trip conversation" })).toBeVisible(
       { timeout: 20000 },
     );
-    if (process.argv.includes("--journey")) {
+    if (process.argv.includes("--transfer")) {
+      await ask(
+        "I use a wheelchair. From Harvard to Airport, what accessible transfers can I take? Tell me each change and whether times are scheduled.",
+      );
+      const msg = await finish();
+      expect(calls).toEqual([200, 200, 200, 200]);
+      await expect(p.locator("#from")).toHaveValue("place-harsq");
+      await expect(p.locator("#to")).toHaveValue("place-aport");
+      expect(peers).toHaveLength(0);
+      if ((await p.locator("#results article").count()) > 0) {
+        const card = p.locator("#results article").first();
+        if ((await card.innerText()).includes("Scheduled"))
+          expect(msg).toMatch(/schedul|timetable/i);
+        for (const node of await card.locator(".change").all()) {
+          const name = await node.evaluate((el) =>
+            el.firstChild.textContent.replace("Change at ", ""),
+          );
+          expect(msg).toContain(name);
+        }
+      }
+    } else if (process.argv.includes("--journey")) {
       await ask(
         "I use a wheelchair. From Harvard to Kendall/MIT, what is my arrival platform? Is elevator 777 my required exit?",
       );
