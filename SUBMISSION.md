@@ -46,7 +46,7 @@ An alert for one elevator cannot establish which exit a rider needs. A scheduled
 
 ## Accomplishments
 
-I checked structural connectivity for all 15,252 ordered pairs of distinct subway stations. That measures network coverage, not service at a particular time. The [release checks](https://github.com/miwas1/rightdoor/actions/runs/52926168709) passed 138 automated tests and the organizer’s full Stage 1 checker, including real model inference and partner consent.
+I checked structural connectivity for all 15,252 ordered pairs of distinct subway stations. That measures network coverage, not service at a particular time. The [release checks](https://github.com/miwas1/rightdoor/actions/runs/52941415101) passed 138 automated tests and the organizer’s full Stage 1 checker, including real model inference and partner consent.
 
 ## What I learned
 
