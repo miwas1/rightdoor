@@ -1,0 +1,25 @@
+Partner network: https://rightdoor-stepfree.grimp.workers.dev/stepfree
+Caller origin: https://rightdoor.grimp.workers.dev
+Read: https://rightdoor-stepfree.grimp.workers.dev/agent-manifest.json (200)
+Read: https://rightdoor-stepfree.grimp.workers.dev/stepfree.network.json (200)
+Read: https://rightdoor-stepfree.grimp.workers.dev/links.json (200)
+Read: https://rightdoor-stepfree.grimp.workers.dev/bridge/action-bridge.html (200)
+Read: https://rightdoor-stepfree.grimp.workers.dev/runtime/action-bridge.js (200)
+Read: https://rightdoor-stepfree.grimp.workers.dev/bridge/agent-manifest.json (200)
+Read: https://rightdoor-stepfree.grimp.workers.dev/facility-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads https://rightdoor-stepfree.grimp.workers.dev/facility-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are StepFree, the station elevator directory. Call website_read_facilities with the requested station. Report elevator inventory and reported closures, without suggesting a path. Never infer a platform from direction, destination, headsign, elevator name or alert. Only arrivalPlatform.name on a …"
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - facility_guide (front agent): model claude-sonnet-4-6, max_steps 4
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://rightdoor-stepfree.grimp.workers.dev"
+  tools of the calling agent: "https://rightdoor-stepfree.grimp.workers.dev/stepfree"
+  link_labels in the .hocon: "https://rightdoor-stepfree.grimp.workers.dev/stepfree": "StepFree" (suggested; write your own)
+  Tool name the model sees: stepfree
+
+OK: https://rightdoor-stepfree.grimp.workers.dev/stepfree can be called from https://rightdoor.grimp.workers.dev.

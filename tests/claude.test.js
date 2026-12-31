@@ -85,3 +85,51 @@ test("Only safe error categories reach the page", async (t) => {
   assert.match(text, /billing/);
   assert.doesNotMatch(text, /fixture-only/);
 });
+import { routeAgent, toolInput } from "../workers/claude.js";
+test("A normal accessibility question stays local. Explicit StepFree requests use the named network", () => {
+  assert.equal(
+    routeAgent("rightdoor_guide", "Is it step-free?"),
+    "access_advisor",
+  );
+  assert.equal(
+    routeAgent("rightdoor_guide", "Ask StepFree about Framingham"),
+    "stepfree",
+  );
+  assert.equal(
+    routeAgent("access_advisor", "Check my platform"),
+    "website_read_journey",
+  );
+  assert.equal(
+    routeAgent("facility_guide", "Harvard"),
+    "website_read_facilities",
+  );
+});
+test("Tool arguments round trip with only their declared fields", () => {
+  for (const [name, value] of [
+    ["access_advisor", { request: "a".repeat(750), context: "omit" }],
+    ["stepfree", { request: " harvard ", extra: "omit" }],
+    ["website_read_journey", { from: "harvard", to: "kendall/mit" }],
+  ]) {
+    const cleaned = toolInput(name, value);
+    assert.deepEqual(
+      toolInput(name, JSON.parse(JSON.stringify(cleaned))),
+      cleaned,
+    );
+    assert.ok(!JSON.stringify(cleaned).includes("omit"));
+    if (name === "access_advisor") assert.equal(cleaned.request.length, 700);
+  }
+  assert.throws(() => toolInput("stepfree", { request: "other" }));
+});
+import { cautiousText } from "../workers/claude.js";
+test("A listed alternative is not evidence of a working exit", () => {
+  const result = cautiousText(
+    "Elevator 777 is unavailable. Elevator 866 serves the same area and is available. Use elevator 866.",
+  );
+  assert.match(result, /777 is unavailable/);
+  assert.doesNotMatch(result, /866/);
+  assert.match(result, /Confirm your step-free exit/);
+  assert.equal(
+    cautiousText("Elevator 777 is on the Alewife platform."),
+    "Elevator 777 is on the Alewife platform.",
+  );
+});

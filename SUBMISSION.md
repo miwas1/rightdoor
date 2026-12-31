@@ -1,40 +1,39 @@
-# RightDoor · Check the whole journey
+# RightDoor · Can I get out at my stop?
 
-[Public app](https://rightdoor.grimp.workers.dev/) · [Code](https://github.com/miwas1/rightdoor)
+[Try RightDoor](https://rightdoor.grimp.workers.dev/) · [Source code](https://github.com/miwas1/rightdoor) · [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html)
 
-A station can be listed as accessible while the elevator you need is out of service. RightDoor checks live MBTA predictions at both ends of a journey and joins station alerts with the separate wheelchair activity feed. The agent can read current journey details using Claude through the RightDoor Worker without requiring a visitor key. Travelers can compare direct trips, examine elevator locations, follow service changes and open their trip in Google Maps.
+## Devpost description
 
-For the video, check Park Street to South Station, inspect the stations and change the origin to Framingham. Describe only the alerts that appear at recording time. Show how missing coverage is flagged. Show Claude reading current station details. Data provided by MassDOT. RightDoor cannot guarantee a step-free route or reserve transportation.
+A wheelchair user traveling from Harvard to Kendall/MIT sees a notice that elevator 777 is down. Does that mean they can’t get out at their stop? A station-wide alert alone can’t answer that question.
 
-## Historical staging walkthrough
+RightDoor matches live MBTA predictions for the same train at both ends of the journey. It checks stop order, boarding accessibility and the platform attached to each prediction. Separately, it combines station advisories with wheelchair-accessibility alerts. When the agency doesn’t identify a platform, RightDoor leaves it unverified.
 
-This section describes the separate fictional prototype. Do not present these features as live reservations or as part of the public transit build.
+Ask the guide a question in plain English. It can delegate to an accessibility advisor that updates the trip planner in your browser. You can also ask StepFree, a separately hosted RightDoor network, to check a station’s elevators. The browser shows the destination and request for approval before contacting that site. Decline and the planner still works.
 
-# RightDoor — Can your ride reach the right door?
+The live planner covers 20 Greater Boston stations and direct journeys. It offers optional refresh, links to official service information and a map handoff. The open-source Handoff Kit lets other sites read the public journey API. No sign-in or visitor API key is required.
 
-Your ride arrives at 7:05. The accessible entrance closes at 7. Can three independent services agree on a way in?
+Data provided by MassDOT. RightDoor is independent. It cannot guarantee a step-free route or reserve transport. Verify conditions with the MBTA before travel.
 
-A step-free entrance may lack a passenger loading zone, as the [American Museum of Natural History](https://www.amnh.org/plan-your-visit/accessibility) documents. [Lincoln Center](https://www.lincolncenter.org/visit/accessibility) also publishes different arrival instructions by destination. Neither institution participates in this fictional demo.
+## Judge walkthrough
 
-## Try it
+1. Open the [public planner](https://rightdoor.grimp.workers.dev/) in a fresh browser. No setup is needed.
+2. Choose **Ask Claude**. Ask “From Harvard to Kendall/MIT, which platform will I arrive on? Do I need elevator 777?”
+3. Follow **View the selected trip**. Compare the updated stations, prediction times and station alerts. If trains are outside the prediction window, expect an unverified platform. If you need a transfer, use the official trip planner link.
+4. Expand **Check your destination with StepFree**. Choose **Prepare destination check**, then send the prepared question. Inspect the requested station and host before choosing **Allow** or **Decline**. Both are valid paths.
+5. Open [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) for the public JSON endpoint, schema and code.
 
-Open [RightDoor](https://rightdoor-stage.grimp.workers.dev/) and select Try live negotiation. Approve the three named partner reads. Compare a West entrance extension, a $5 Garden arrival and an earlier $8 van. Approve West. Under Operations, copy your private room code to the venue console, open the room and take the elevator offline. Return to the planner and approve the replacement. The existing ride and staff receipts survive.
+## Entrant narration for the browser recording
 
-Four independently hosted providers publish browser-executable networks. The planner runs their capability checks through the reference runtime. Deterministic partner rules generate offers and counteroffers. The browser checks time, clearance, loading access, staff and a private spending ceiling. Separate D1 stores handle holds, confirmations and revision checks. Human approval controls consequential writes. All reservations are simulations. No LLM key is required.
+**Opening.** “I built RightDoor to answer a question that a station accessibility symbol can’t answer. If an elevator is down, can I still get out at my stop?”
 
-[Handoff Kit](https://rightdoor-stage.grimp.workers.dev/kit.html) lets a developer check and enable a preapproved fourth provider. [Freight](https://rightdoor-stage.grimp.workers.dev/network.html?freight) uses the same machinery to handle an oversized trailer and unavailable forklift. A separate panel uses MassDOT data to check one real station elevator. The feed never controls a fictional venue.
+**Ask the guide.** “I’m going from Harvard to Kendall/MIT. I want to know where I’ll arrive and whether I need elevator 777. The guide delegates that question to an accessibility advisor running in the browser.”
 
-## Validation
+**Inspect the evidence.** “Watch the planner change to match my question. RightDoor checks both ends of the same train trip. In this recording there’s no matched departure, so it won’t guess a platform. It shows the elevator warning separately.”
 
-The public release passed the official Stage 1 checker and 115 automated tests. In separate live browser tests, each recovery retained two existing confirmation IDs. These results cover simulated partner workflows. We have not measured outcomes for real riders. [Verification report](https://github.com/miwas1/rightdoor/blob/main/RELEASE.md)
+**Review the handoff.** “Now I can ask StepFree, a second network I host on another site. Before the browser contacts it, I see the request and choose whether to share the station. If I approve, the browser loads that network and reads its live elevator report.”
 
-## Recording outline for the entrant
+**Close.** “The result helps me decide what I still need to confirm. Other developers can reuse this work through the open-source Handoff Kit.”
 
-- 0–12 seconds. Show the 7:05 problem and the published sites.
-- 12–35. Approve reads, expand the two rounds and compare the three offers.
-- 35–55. Approve West, pair the venue and disable the elevator.
-- 55–82. Show the Garden replacement and the preserved commitments.
-- 82–102. Show the fourth provider and freight examples.
-- 102–110. Show the public SDK and explain what other developers can reuse.
+## Entrant checklist
 
-Record the real browser with your own voice. Label any sped-up waits, conceal room codes, avoid unlicensed content and upload publicly to YouTube. Include the public root URL, source and kit links, a screenshot and description. If using Otari include the requested account and feedback. Check the latest [rules](https://cognizant-agenticweb.devpost.com/rules). Submit before January 11, 2027 at 16:00 UTC. Keep access free through at least January 18 at 5 PM Pacific.
+Record your own explanation over the matching browser footage. Review the final cut, keep it under two minutes, and publish it publicly on YouTube. Add the video URL, production link, repository and screenshots to Devpost. Submit before January 11, 2027 at 8 AM Pacific, 5 PM Lagos. Keep both sites and Anthropic funding available through January 18 at 5 PM Pacific. [Official rules](https://cognizant-agenticweb.devpost.com/rules)

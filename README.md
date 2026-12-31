@@ -10,7 +10,15 @@ Select a pair of Greater Boston stations. RightDoor compares direct trips by pre
 
 Run `npm ci`, `npm test` and `node build-live.mjs` with Node 24. Upload `dist/live.mjs` as the coordinator Worker. This standalone entry point excludes the simulation, its model endpoint and its test providers. The browser calls the same-origin journey API. See [data coverage](DATA.md) and [deployment](RELEASE.md).
 
-The assistant uses the organizer runtime and Claude Sonnet 4.6 through a publisher-funded Worker. Visitors can ask questions immediately. RightDoor sends the conversation and public station facts to Anthropic. Avoid personal details. The planner also works independently of AI. Run `PUBLIC_ORIGIN=https://rightdoor.grimp.workers.dev node tests/live.cjs` for the production browser checks. Run `node tests/hosted.cjs` for an explicit paid two-request smoke test. See RELEASE.md for Worker secrets and rate limits.
+The assistant uses the organizer runtime and Claude Sonnet 4.6 through a publisher-funded Worker. Visitors can ask questions immediately. RightDoor sends the conversation and public station facts to Anthropic. Avoid personal details. The planner also works independently of AI. Run `PUBLIC_ORIGIN=https://rightdoor.grimp.workers.dev node tests/live.cjs` for the production browser checks. Run `node tests/hosted.cjs` for an explicit paid four-request accessibility smoke test. See RELEASE.md for Worker secrets and rate limits.
+
+## Accessibility and consent
+
+Ask about a trip from Harvard to Kendall/MIT. The guide delegates accessibility questions to access_advisor, which reads the journey and updates the planner. The arrival platform comes from the exact arrival prediction’s stop. If no trip matches, the planner leaves the platform unverified. An alert cannot determine a required exit.
+
+For a second-origin check, expand **Check your destination with StepFree** in chat. Send the prepared request and review the station before allowing contact. StepFree is a separate RightDoor network hosted on Cloudflare. The public journey API supports cross-origin reads without credentials. See [the live walkthrough](SUBMISSION.md).
+
+Run `node tests/access.cjs --journey` and `node tests/access.cjs` separately for the real Claude delegation and consent scenarios. Both consume publisher credits. The regular browser suite also verifies a credential-free cross-origin read, skip link, labeled input, live region and automated accessibility scans.
 
 ## Separate staging simulation
 

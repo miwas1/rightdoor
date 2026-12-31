@@ -81,6 +81,31 @@ async function requestBody(req) {
 }
 // Rebuild the Anthropic request from the browser conversation. Only the
 // published transit capability is enabled. No client provider options survive.
+// The browser returns the tool arguments to us on the next turn. Restrict
+// them to the same public schema before dispatch and on the return trip.
+export function toolInput(tool, raw) {
+  validate(raw && typeof raw === "object" && !Array.isArray(raw));
+  if (tool === "access_advisor") {
+    validate(typeof raw.request === "string" && raw.request.trim());
+    return { request: raw.request.trim().slice(0, 700) };
+  }
+  const keys =
+    tool === journeyTool
+      ? ["from", "to"]
+      : tool === "stepfree"
+        ? ["request"]
+        : ["station"];
+  const result = {};
+  for (const key of keys) {
+    if (tool === journeyTool && raw[key] === undefined) continue;
+    const match = station.enum.find(
+      (name) => name.toLowerCase() === String(raw[key]).trim().toLowerCase(),
+    );
+    validate(match);
+    result[key] = match;
+  }
+  return result;
+}
 function build(payload, agents) {
   const m = payload.messages;
   const agent = agents.find((a) => m?.[0]?.content?.startsWith(a.instructions));
@@ -125,20 +150,7 @@ function build(payload, agents) {
         /^toolu_[a-zA-Z0-9_-]{1,120}$/.test(call.id) &&
         typeof last.content === "string",
     );
-    const input = JSON.parse(call.function.arguments);
-    validate(
-      Object.entries(input).every(
-        ([key, val]) =>
-          (tool === "access_advisor" &&
-            key === "request" &&
-            typeof val === "string" &&
-            val.length <= 700) ||
-          (station.enum.includes(val) &&
-            ((tool === "stepfree" && key === "request") ||
-              (tool === "website_read_facilities" && key === "station") ||
-              (tool === journeyTool && ["from", "to"].includes(key)))),
-      ),
-    );
+    const input = toolInput(tool, JSON.parse(call.function.arguments));
     messages.push(
       {
         role: "assistant",
@@ -156,7 +168,7 @@ function build(payload, agents) {
     model,
     system:
       instructions +
-      " Only answer Greater Boston transit and accessibility questions. Decline unrelated requests. Keep answers concise.",
+      " Only answer Greater Boston transit and accessibility questions. Decline unrelated requests. In at most 100 words, use everyday language. A directory entry, alternative described for boarding, or absence of a closure NEVER establishes working equipment. Report only listed locations and reported closures. Do not recommend an elevator, state one works or is available, or apply boarding instructions to exits. Never show JSON field names or markup. State the verified platform or that it cannot be confirmed. Never assign an elevator to a rider.",
     max_tokens: answer ? 600 : 160,
     messages,
     tools,
@@ -164,6 +176,27 @@ function build(payload, agents) {
       ? { type: "none" }
       : { type: "tool", name: tool, disable_parallel_tool_use: true },
   };
+}
+// Never convert a directory entry or an absence of alerts into a positive
+// status claim. Drop the entire sentence rather than rewriting the claim.
+export function cautiousText(text) {
+  const unsafe =
+    /\b(?:elevators?|lifts?|\d{3})\b[^.!?\n]{0,145}\b(?:available|working|operational|in service|functional|open|running|usable|required exit|your exit)\b|\b(?:use|take|choose|accessible via|exit via|available|working|operational)\s+(?:the\s+)?(?:elevator|lift)\s*#?\d+|\b(?:your|the required) exit (?:is|requires)\b/i;
+  let removed = false;
+  const clean = text
+    .split(/(?<=[.!?]) +|(?=\n)/)
+    .filter((part) => {
+      if (!unsafe.test(part)) return true;
+      removed = true;
+      return false;
+    })
+    .join(" ")
+    .replace(/ +\n/g, "\n")
+    .trim();
+  return removed
+    ? clean +
+        "\n\nA listed elevator may be out of service. Confirm your step-free exit with the MBTA."
+    : clean;
 }
 function completion(data, tool) {
   validate(
@@ -185,7 +218,10 @@ function completion(data, tool) {
         index: 0,
         id: call.id,
         type: "function",
-        function: { name: tool, arguments: JSON.stringify(call.input) },
+        function: {
+          name: tool,
+          arguments: JSON.stringify(toolInput(tool, call.input)),
+        },
       },
     ];
   } else {
@@ -197,6 +233,7 @@ function completion(data, tool) {
     delta.content = delta.content
       .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1")
       .replace(/\*\*|^#{1,5} |^> /gm, "");
+    delta.content = cautiousText(delta.content);
     validate(delta.content.length);
   }
   const chunk = (delta, finish_reason = null) =>

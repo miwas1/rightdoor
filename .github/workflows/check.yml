@@ -31,6 +31,8 @@ jobs:
       - name: Require a real model result on production
         if: github.ref == 'refs/heads/main'
         run: grep -E '^PASS[[:space:]]+P2 page[.]model' stage1.txt
+      - name: Verify the named StepFree partner network
+        run: node upstream/skills/agentify-website/scripts/check_partner.mjs https://rightdoor-stepfree.grimp.workers.dev/stepfree --origin https://rightdoor.grimp.workers.dev
       - uses: actions/upload-artifact@v4
         if: always()
         with:

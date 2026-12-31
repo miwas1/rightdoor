@@ -1,10 +1,14 @@
 # Live transit release
 
-The production coordinator is rightdoor.grimp.workers.dev. Deployment 2f440f0091bf4d87bc42f8719701a4b2 uses the Anthropic Messages API. A clean Chromium profile verified a tool request and a subsequent answer with current Framingham alerts. The earlier production version 43f8ead12bca4e909f4fc108effbbb90 required a visitor key. The transit preview and separate simulation Workers have no publisher credential.
+The production coordinator is rightdoor.grimp.workers.dev. Deployment ae34d0f2aa754ddb9d9809140d85168f uses the Anthropic Messages API. A clean Chromium profile verified a tool request and a subsequent answer with current Framingham alerts. The earlier production version 43f8ead12bca4e909f4fc108effbbb90 required a visitor key. The transit preview and separate simulation Workers have no publisher credential.
 
 Run node build-live.mjs and upload dist/live.mjs as a Worker module with compatibility date 2025-09-01. Preserve the encrypted ANTHROPIC_API_KEY binding on rightdoor. Retain both ratelimit bindings with 60-second windows. VISITOR_LIMIT uses namespace 82736101 and 12 requests per IP. SITE_LIMIT uses namespace 82736102 and 60 requests total per Cloudflare location. These limits are approximate. Set a workspace spending limit with Anthropic for cost control. Requests require the same origin, a supported model, the transit tool and no client authorization. Errors are sanitized. The Worker rejects redirects and never sends the server key to the browser.
 
 Verify with npm test, tests/live.cjs and tests/hosted.cjs. The official checker makes its paid probe through the production Worker. No GitHub credential for Anthropic is necessary. Require PASS for P2 as well as the overall result.
+
+StepFree runs as rightdoor-stepfree.grimp.workers.dev with deployment e43c32564814462d890e87c5cf51b7b8. Its named network is /stepfree. The same bundle uses the request origin to serve the peer manifest and action bridge. Preserve the production origin allowlist. Never copy the coordinator secret or bindings to the peer. Use the official check_partner.mjs with the coordinator origin after changes. Verify both decline and approval using tests/access.cjs. Browser consent precedes every first contact, with an optional always-allow choice.
+
+Before judging, check available Anthropic credits and workspace spend limits. Keep the coordinator, separate facility network and Claude access funded through January 18, 2027 at 5 PM Pacific. A successful run verifies only the time of testing. Automated accessibility checks do not replace phone and screen reader testing.
 
 The following notes cover the separate staging simulation and its release history. Keep that build off the production coordinator.
 

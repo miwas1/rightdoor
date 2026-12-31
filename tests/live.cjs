@@ -1,7 +1,6 @@
 const { chromium, expect } = require("@playwright/test"),
   { default: Axe } = require("@axe-core/playwright");
-const root =
-  process.env.PUBLIC_ORIGIN || "https://rightdoor-transit.grimp.workers.dev";
+const root = process.env.PUBLIC_ORIGIN || "https://rightdoor.grimp.workers.dev";
 (async () => {
   const b = await chromium.launch({
     executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -18,6 +17,33 @@ const root =
     await expect(page.locator("#notice")).toContainText("Checked", {
       timeout: 20000,
     });
+    await expect(page.locator(".skip")).toHaveAttribute("href", "#plan");
+    await expect(page.locator("#ns-input")).toHaveAccessibleName(
+      "Ask a question about your trip",
+      { timeout: 15000 },
+    );
+    await expect(
+      page.getByRole("log", { name: "Trip conversation" }),
+    ).toHaveAttribute("aria-live", "polite");
+    // Exercise actual cross-origin browser reads from an isolated consumer.
+    const consumer = await ctx.newPage();
+    await consumer.route("https://consumer.invalid/", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>API consumer</title>",
+      }),
+    );
+    await consumer.goto("https://consumer.invalid/");
+    const pair = await consumer.evaluate(async (origin) => {
+      const r = await fetch(
+        origin + "/api/journey?from=place-harsq&to=place-knncl",
+        { credentials: "omit" },
+      );
+      const data = await r.json();
+      return [data.from.name, data.to.name];
+    }, root);
+    expect(pair).toEqual(["Harvard", "Kendall/MIT"]);
+    await consumer.close();
     await page.screenshot({ path: "/tmp/transit.png" });
 
     await expect(page.locator("#ns-input")).toBeEnabled({ timeout: 15000 });
