@@ -10,10 +10,11 @@ import {
 } from "./network.js";
 import { journey, facilities } from "./transit.js";
 const description =
-  "Check MBTA train predictions, accessible boarding and current station disruptions in Greater Boston.";
+  "Check MBTA subway connections, timetables, train predictions, accessible boarding and current station disruptions in Greater Boston.";
 const sample_queries = [
   "Which direct trains are predicted from Park Street to South Station?",
   "Are there current elevator alerts at Park Street?",
+  "Which accessible transfers can I take from Harvard to Airport?",
 ];
 const router = "https://api.anthropic.com/v1";
 const name = "rightdoor",

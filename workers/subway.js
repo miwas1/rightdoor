@@ -14,6 +14,9 @@ for (const line of lines)
     if (!at.has(place)) at.set(place, []);
     if (i + 1 < line.ids.length) at.get(place).push({ line, i });
   });
+export function serves(k, route) {
+  return lines.some((l) => l.route === route && l.places.includes(k));
+}
 export const minimum = (a, b) => changes[a + "/" + b];
 export function plans(from, to) {
   if (!at.has(from) || !at.has(to)) return [];
@@ -118,17 +121,19 @@ export function transferAllowed(stop) {
   return (
     stop?.boarding === 1 &&
     stop.alertsComplete &&
-    !stop.alerts.some((a) =>
-      [
-        "ELEVATOR_CLOSURE",
-        "STATION_CLOSURE",
-        "STOP_CLOSURE",
-        "SUSPENSION",
-        "SHUTTLE",
-        "ACCESS_ISSUE",
-        "DETOUR",
-        "DOCK_CLOSURE",
-      ].includes(a.effect),
+    !stop.alerts.some(
+      (a) =>
+        a.wheelchair ||
+        [
+          "ELEVATOR_CLOSURE",
+          "STATION_CLOSURE",
+          "STOP_CLOSURE",
+          "SUSPENSION",
+          "SHUTTLE",
+          "ACCESS_ISSUE",
+          "DETOUR",
+          "DOCK_CLOSURE",
+        ].includes(a.effect),
     )
   );
 }

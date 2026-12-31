@@ -10,7 +10,7 @@ RightDoor matches live MBTA predictions for the same train at both ends of the j
 
 Ask the guide a question in plain English. It can delegate to an accessibility advisor that updates the trip planner in your browser. You can also ask StepFree, a separately hosted RightDoor network, to check a station’s elevators. The browser shows the destination and request for approval before contacting that site. Decline and the planner still works.
 
-The live planner covers 20 Greater Boston stations and direct journeys. It offers optional refresh, links to official service information and a map handoff. The open-source Handoff Kit lets other sites read the public journey API. No sign-in or visitor API key is required.
+The planner covers all 124 MBTA subway stations. For connections it checks the actual platform pair against MBTA wheelchair transfer times and buffers, and excludes interchanges with incomplete alerts or elevator closures. Each leg distinguishes timetable times from live predictions. It offers optional refresh, links to official service information and a map handoff. The open-source Handoff Kit lets other sites read the public journey API. No sign-in or visitor API key is required.
 
 Data provided by MassDOT. RightDoor is independent. It cannot guarantee a step-free route or reserve transport. Verify conditions with the MBTA before travel.
 
@@ -18,7 +18,7 @@ Data provided by MassDOT. RightDoor is independent. It cannot guarantee a step-f
 
 1. Open the [public planner](https://rightdoor.grimp.workers.dev/) in a fresh browser. No setup is needed.
 2. Choose **Ask Claude**. Ask “From Harvard to Kendall/MIT, which platform will I arrive on? Do I need elevator 777?”
-3. Follow **View the selected trip**. Compare the updated stations, prediction times and station alerts. If trains are outside the prediction window, expect an unverified platform. If you need a transfer, use the official trip planner link.
+3. Follow **View the selected trip**. Compare the updated stations, prediction times and station alerts. If trains are outside the prediction window, expect an unverified platform. Try Harvard to Airport for a connection. Check each change, the available minutes and any excluded transfer stations.
 4. Expand **Check your destination with StepFree**. Choose **Prepare destination check**, then send the prepared question. Inspect the requested station and host before choosing **Allow** or **Decline**. Both are valid paths.
 5. Open [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) for the public JSON endpoint, schema and code.
 
@@ -28,7 +28,7 @@ Data provided by MassDOT. RightDoor is independent. It cannot guarantee a step-f
 
 **Ask the guide.** “I’m going from Harvard to Kendall/MIT. I want to know where I’ll arrive and whether I need elevator 777. The guide delegates that question to an accessibility advisor running in the browser.”
 
-**Inspect the evidence.** “Watch the planner change to match my question. RightDoor checks both ends of the same train trip. In this recording there’s no matched departure, so it won’t guess a platform. It shows the elevator warning separately.”
+**Inspect the evidence.** “Watch the planner change to match my question. RightDoor checks both ends of the same train trip. If a departure is scheduled, I can see that it’s a timetable time. It shows the elevator warning separately.”
 
 **Review the handoff.** “Now I can ask StepFree, a second network I host on another site. Before the browser contacts it, I see the request and choose whether to share the station. If I approve, the browser loads that network and reads its live elevator report.”
 

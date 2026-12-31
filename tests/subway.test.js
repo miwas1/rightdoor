@@ -74,3 +74,40 @@ test("Boston service day extends past midnight", () => {
   assert.equal(w.date, "2026-12-30");
   assert.equal(w.start, "25:15");
 });
+import { splitFeed } from "../workers/subway.js";
+import { matchTrips } from "../workers/transit.js";
+test("Pair predictions across platforms and suppress scheduled copies of observed trips", () => {
+  const keys = ["place-harsq", "place-knncl"];
+  const row = (stop, n) => ({
+    attributes: {
+      revenue: "REVENUE",
+      stop_sequence: n,
+      departure_time: new Date(n * 60000).toISOString(),
+      arrival_time: new Date(n * 60000).toISOString(),
+    },
+    relationships: {
+      stop: { data: { id: stop } },
+      trip: { data: { id: "x" } },
+      route: { data: { id: "Red" } },
+    },
+  });
+  const feed = {
+    included: [
+      {
+        id: "x",
+        type: "trip",
+        attributes: { wheelchair_accessible: 1, revenue: "REVENUE" },
+      },
+    ],
+    data: [row("70067", 1), row("70071", 2)],
+  };
+  const f = splitFeed(feed, keys);
+  assert.equal(matchTrips(f[keys[0]], f[keys[1]], 0).length, 1);
+  feed.data[0].attributes.pickup_type = 1;
+  assert.equal(matchTrips(f[keys[0]], f[keys[1]], 0).length, 0);
+  delete feed.data[0].attributes.pickup_type;
+  feed.data[1].attributes.drop_off_type = 1;
+  assert.equal(matchTrips(f[keys[0]], f[keys[1]], 0).length, 0);
+  const fallback = splitFeed(feed, keys, { blocked: new Set(["x"]) });
+  assert.equal(fallback[keys[0]].data.length, 0);
+});

@@ -3,7 +3,7 @@ export function registerActions(actions) {
   actions.register({
     name: "read_journey",
     description:
-      "Get current MBTA direct trip predictions, stop accessibility and station alerts. With no arguments use the selected stations. Supported names are " +
+      "Get current MBTA direct and connecting trains, predictions, timetables, stop accessibility and station alerts. With no arguments use the selected stations. Supported names are " +
       Object.values(stations).join(", "),
     effect: "read",
     inputSchema: {
@@ -33,7 +33,11 @@ export function registerActions(actions) {
             "Journey unavailable or superseded. Do not infer any conditions.",
         };
       // The directory lists every elevator. Never turn it into a trip-specific exit.
-      for (const stop of [data.from, data.to]) {
+      for (const stop of [
+        data.from,
+        data.to,
+        ...(data.transferStations || []),
+      ]) {
         stop.elevatorCount = stop.elevators?.length ?? null;
         delete stop.elevators;
         for (const a of stop.alerts) delete a.guidance;
@@ -44,8 +48,13 @@ export function registerActions(actions) {
         ...data,
         checked: time(data.checked),
         trips:
-          data.trips?.slice(0, 5).map((t) => ({
+          data.trips?.slice(0, data.requiresTransfer ? 2 : 4).map((t) => ({
             ...t,
+            legs: t.legs?.map((l) => ({
+              ...l,
+              leave: time(l.leave),
+              reach: time(l.reach),
+            })),
             leave: time(t.leave),
             reach: time(t.reach),
           })) ?? null,

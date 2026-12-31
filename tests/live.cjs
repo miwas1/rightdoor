@@ -62,6 +62,17 @@ const root = process.env.PUBLIC_ORIGIN || "https://rightdoor.grimp.workers.dev";
     await expect(page.locator("#notice")).toContainText("Checked", {
       timeout: 20000,
     });
+    await expect(page.locator("#from option")).toHaveCount(125);
+    await page.goto(root + "/?from=place-matt&to=place-wondl");
+    await expect(page.locator("#notice")).toContainText("Checked", {
+      timeout: 20000,
+    });
+    await expect(page.locator("#results h2")).toHaveText("Connecting trains");
+    if (await page.locator("#results article").count()) {
+      await expect(
+        page.locator("#results article").first().locator(".change"),
+      ).toHaveCount(3);
+    }
     await page.locator("#watch").check();
     const messages = page.locator("#ns-msgs");
     await expect(messages).toHaveAttribute("tabindex", "0");

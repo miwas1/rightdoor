@@ -99,3 +99,51 @@
 #evidence small {
   color: #fff;
 }
+.train-leg {
+  padding: 16px 0;
+}
+.train-leg strong {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.train-leg strong::before {
+  content: "";
+  flex: 0 0 11px;
+  height: 11px;
+  background: #008055;
+  border-radius: 50%;
+}
+.train-leg [data-line="Red"]::before,
+.train-leg [data-line="Mattapan"]::before {
+  background: #da291c;
+}
+.train-leg [data-line="Blue"]::before {
+  background: #003da5;
+}
+.train-leg [data-line="Orange"]::before {
+  background: #ed8b00;
+}
+.change {
+  padding: 12px;
+  background: #edf5ec;
+  color: #15433b;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.change small,
+.train-leg small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+#results article,
+.controls label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#plan select {
+  max-width: 100%;
+  width: 100%;
+}

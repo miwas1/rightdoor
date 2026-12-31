@@ -28,6 +28,18 @@
         >Read Park Street to South Station →</a
       >
       <p>
+        Try
+        <a href="/api/journey?from=place-harsq&amp;to=place-aport"
+          >Harvard to Airport</a
+        >. Connecting trips include ordered <code>legs</code> and
+        <code>transfers</code>. Compare <code>waitSeconds</code> with
+        <code>minimumSeconds</code>, which includes the wheelchair transfer
+        buffer. Each leg identifies its <code>source</code> as prediction or
+        schedule. Scheduled times and platforms are planned only. Inspect
+        <code>transferStations</code> for current alerts and excluded
+        interchanges.
+      </p>
+      <p>
         Use <code>arrivalPlatform.name</code> and
         <code>departurePlatform.name</code> only when present. Check
         <code>boarding</code> at each station. Only 1 indicates accessible

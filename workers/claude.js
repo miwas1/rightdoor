@@ -6,7 +6,7 @@ const catalog = [
   {
     name: journeyTool,
     description:
-      "Read MBTA predictions and accessibility alerts. Omit station names to use the current selection.",
+      "Read MBTA predictions, schedules, wheelchair transfers and alerts. Omit station names to use the current selection.",
     input_schema: {
       type: "object",
       properties: { from: station, to: station },
@@ -46,7 +46,7 @@ export function routeAgent(agent, text) {
   if (agent === "rightdoor_guide") {
     if (/\bstepfree\b/i.test(text)) return "stepfree";
     if (
-      /accessib|elevator|wheelchair|step[- ]free|lift|platform|outage|disruption/i.test(
+      /transfer|accessib|elevator|wheelchair|step[- ]free|lift|platform|outage|disruption/i.test(
         text,
       )
     )

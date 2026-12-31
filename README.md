@@ -4,7 +4,7 @@
 
 [Live planner](https://rightdoor.grimp.workers.dev/) · [Handoff Kit](https://rightdoor.grimp.workers.dev/kit.html) · [Public checks](https://github.com/miwas1/rightdoor/actions)
 
-Select a pair of Greater Boston stations. RightDoor compares direct trips by predicted arrival, shows wheelchair boarding information and checks both service alerts and accessibility disruptions. Use the automatic refresh option to follow changes while the tab is visible. The app never books a journey or guarantees an accessible path.
+Choose any of the 124 MBTA subway stations. RightDoor compares direct trains and connections with up to three wheelchair-screened changes, shows wheelchair boarding information and checks both service alerts and accessibility disruptions. Use the automatic refresh option to follow changes while the tab is visible. The app never books a journey or guarantees an accessible path.
 
 ## Live service
 
@@ -14,7 +14,7 @@ The assistant uses the organizer runtime and Claude Sonnet 4.6 through a publish
 
 ## Accessibility and consent
 
-Ask about a trip from Harvard to Kendall/MIT. The guide delegates accessibility questions to access_advisor, which reads the journey and updates the planner. The arrival platform comes from the exact arrival prediction’s stop. If no trip matches, the planner leaves the platform unverified. An alert cannot determine a required exit.
+Ask about a trip from Harvard to Kendall/MIT. The guide delegates accessibility questions to access_advisor, which reads the journey and updates the planner. The arrival platform comes from the exact stop record for each leg. Scheduled times and platforms are labeled separately from predictions. Try [Harvard to Airport](https://rightdoor.grimp.workers.dev/?from=place-harsq&to=place-aport) or [Mattapan to Wonderland](https://rightdoor.grimp.workers.dev/?from=place-matt&to=place-wondl). If no trip matches, the planner leaves the platform unverified. An alert cannot determine a required exit.
 
 For a second-origin check, expand **Check your destination with StepFree** in chat. Send the prepared request and review the station before allowing contact. StepFree is a separate RightDoor network hosted on Cloudflare. The public journey API supports cross-origin reads without credentials. See [the live walkthrough](SUBMISSION.md).
 

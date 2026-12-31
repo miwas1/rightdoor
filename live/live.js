@@ -15,7 +15,7 @@ const options = Object.entries(stations)
   .join("");
 $("page").innerHTML = `<section class="hero"><div class="intro">
 <div class="pill">Boston · Accessible transit</div><h1>Find your<br><em>way in.</em></h1>
-<p>Compare direct trains, check elevator alerts and find station entrances before you leave.</p>
+<p>Plan a subway trip, compare step-free transfers and check elevator alerts before you leave.</p>
 <a class="launch" href="#plan">Check my journey →</a></div>
 <div class="scene"><img src="/panorama.svg" alt="Illustration of a ramp leading into a transit station"><div class="ticket">Greater Boston <span>MassDOT</span></div></div></section>
 <form class="box journey" id="plan" tabindex="-1"><div class="row"><h2>Your journey</h2><span class="tag">Eastern time</span></div>
@@ -23,7 +23,7 @@ $("page").innerHTML = `<section class="hero"><div class="intro">
 <div><label><input id="step" type="checkbox" checked> Accessible trains only</label>
 <label><input id="watch" type="checkbox"> Refresh every minute</label></div>
 <button class="primary" id="go">Check trains →</button></div>
-<p>Check direct service across 20 stations. <a href="https://www.mbta.com/trip-planner">Plan a transfer with the MBTA ↗</a></p></form>
+<p>All 124 MBTA subway stations · Up to three changes · Framingham direct service. <a href="https://www.mbta.com/trip-planner">Open MBTA trip planner ↗</a></p></form>
 <p role="status" id="notice"></p><div id="results"></div><section id="access"><h2>Station access</h2><div class="grid" id="stations"></div></section>
 <p>Data provided by MassDOT. RightDoor is independent. Predictions change and elevator availability can change without notice. Confirm your route with the <a href="https://www.mbta.com/accessibility">MBTA accessibility team</a> or check <a href="https://www.mbta.com/alerts">official alerts</a>.</p>`;
 const params = new URLSearchParams(location.search);
@@ -39,10 +39,67 @@ function add(parent, tag, text) {
   parent.append(el);
   return el;
 }
+const sourceLabel = (t) =>
+  t.source === "schedule"
+    ? "Scheduled"
+    : t.source === "mixed"
+      ? "Predicted + scheduled"
+      : "Predicted";
+function itinerary(el, t) {
+  for (const [index, leg] of t.legs.entries()) {
+    const row = add(el, "div", "");
+    row.className = "train-leg";
+    const label = add(
+      row,
+      "strong",
+      leg.route.replace("Green-", "Green ") + " · " + leg.to,
+    );
+    label.dataset.line = leg.route.split("-")[0];
+    add(
+      row,
+      "p",
+      time(leg.leave) + " → " + time(leg.reach) + " · " + sourceLabel(leg),
+    );
+    add(
+      row,
+      "small",
+      "Board at " +
+        leg.from +
+        " · " +
+        (leg.departurePlatform?.name || "Platform unverified"),
+    );
+    add(
+      row,
+      "small",
+      "Arrive · " + (leg.arrivalPlatform?.name || "Platform unverified"),
+    );
+    const change = t.transfers[index];
+    if (change) {
+      const margin = add(el, "div", "Change at " + change.name);
+      margin.className = "change";
+      add(
+        margin,
+        "small",
+        Math.floor(change.waitSeconds / 60) +
+          " min between trains · allow " +
+          Math.ceil(change.minimumSeconds / 60) +
+          " min for wheelchair transfer",
+      );
+    }
+  }
+}
 function panel(s) {
   const el = add($("stations"), "div", "");
   el.className = "box";
   add(el, "h3", s.name);
+  if (s.eligible !== undefined)
+    add(
+      el,
+      "strong",
+      s.eligible
+        ? "Transfer station"
+        : "Transfer excluded · access or service unverified",
+    );
   if (s.address) add(el, "p", s.address);
   add(
     el,
@@ -118,7 +175,7 @@ export async function check(refresh = false) {
     if (!r.ok) throw Error();
     const data = await r.json();
     if (n !== version) return;
-    const stops = [data.from, data.to],
+    const stops = [data.from, data.to, ...(data.transferStations || [])],
       out = $("results");
     stops.forEach(panel);
 
@@ -142,7 +199,8 @@ export async function check(refresh = false) {
       evidence,
       "p",
       best
-        ? "Earliest arrival at " +
+        ? sourceLabel(best) +
+            " arrival at " +
             time(best.reach) +
             " · " +
             (best.arrivalPlatform?.name
@@ -164,7 +222,9 @@ export async function check(refresh = false) {
           (a) =>
             !a.routes?.length ||
             a.effect === "ELEVATOR_CLOSURE" ||
-            filtered?.some((t) => a.routes.includes(t.route)),
+            filtered?.some((t) =>
+              (t.legs || [t]).some((l) => a.routes.includes(l.route)),
+            ),
         ),
     );
     $("notice").textContent =
@@ -179,7 +239,51 @@ export async function check(refresh = false) {
       " ET" +
       (issues ? " · Review station warnings before travel." : "");
     lastTrip = best?.trip;
-    add(out, "h2", "Upcoming direct trains");
+    add(
+      out,
+      "h2",
+      data.requiresTransfer ? "Connecting trains" : "Upcoming direct trains",
+    );
+    if (data.predictionsAvailable === false)
+      add(
+        out,
+        "p",
+        "Live train predictions unavailable. Check MBTA before leaving.",
+      ).className = "warning";
+    if (data.requiresTransfer) {
+      add(
+        out,
+        "p",
+        data.transferDataCurrent
+          ? "Changes use MBTA wheelchair transfer times plus a buffer. We exclude stations with incomplete alerts or reported elevator closures. Confirm the path before travel."
+          : "Transfer information expired. Check MBTA for connections.",
+      );
+      const excluded = stops
+        .filter((s) => s.eligible === false)
+        .map((s) => s.name);
+      if (excluded.length)
+        add(
+          out,
+          "p",
+          "Excluded from transfers · " + excluded.join(", "),
+        ).className = "warning";
+    }
+    if (
+      filtered
+        ?.slice(0, 3)
+        .some((t) => ["schedule", "mixed"].includes(t.source))
+    )
+      add(
+        out,
+        "p",
+        "Scheduled times come from the MBTA timetable. They are not live predictions. Check again closer to departure.",
+      );
+    if ([data.from, data.to].some((s) => s.boarding !== 1))
+      add(
+        out,
+        "p",
+        "Wheelchair boarding is unavailable or unverified at an endpoint. The train filter checks equipment only.",
+      ).className = "warning";
     if (issues)
       add(
         out,
@@ -194,7 +298,7 @@ export async function check(refresh = false) {
           ? "Train predictions unavailable. Check the MBTA trip planner."
           : data.trips.length
             ? "No train with confirmed accessible equipment was returned."
-            : "No upcoming direct journeys found in the current prediction window. Check the MBTA for transfers or later service.",
+            : "No matching journey in the current window. Check MBTA for later service or alternatives.",
       );
     else {
       const grid = add(out, "div", "");
@@ -208,6 +312,27 @@ export async function check(refresh = false) {
           i === 0 ? "Earliest arrival" : "Alternative " + i,
         ).className = "pill";
         add(el, "h3", time(t.leave) + " → " + time(t.reach));
+        add(
+          el,
+          "p",
+          sourceLabel(t) +
+            (t.legs
+              ? " · " +
+                t.transfers.length +
+                (t.transfers.length === 1 ? " change" : " changes")
+              : " · Direct"),
+        );
+        if (t.legs) {
+          itinerary(el, t);
+          add(
+            el,
+            "p",
+            t.accessible === true
+              ? "All trains listed as accessible"
+              : "Train accessibility unverified or unavailable",
+          );
+          continue;
+        }
         add(
           el,
           "p",
