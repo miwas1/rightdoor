@@ -1,10 +1,14 @@
 # RightDoor progress and session handoff
 
-**2026-12-30 UTC · Live MBTA release**
+**2026-12-31 UTC · Platform safety and StepFree release**
 
 The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is funded by RightDoor. Read RELEASE.md before deploying to retain the encrypted secret and rate limits. Final submission and entrant video remain open.
 
 ## Last known state
+
+- [Production verification](https://github.com/miwas1/rightdoor/actions/runs/52918176292) passed 129 tests, real inference, the two-agent public network and the separate StepFree check. Deployment ae34d0f2aa754ddb9d9809140d85168f. See [current report](artifacts/stage1.txt) and [narration and submission](SUBMISSION.md). Next steps are entrant narration, public YouTube upload, Devpost submission and keeping access funded through judging.
+
+## Earlier deployments
 
 - [Hosted Claude verification](https://github.com/miwas1/rightdoor/actions/runs/52806343118) · 125 tests, production browser checks and [official Stage 1 including P2](artifacts/stage1.txt) passed. Production version 2f440f00-91bf-4d87-bc42-f8719701a4b2. The key is encrypted on the production Worker. Earlier keyless reports are historical.
 
@@ -96,3 +100,4 @@ gh run list --limit 3
 | 2026-12-30 | hosted-claude · verified | [Official PASS](https://github.com/miwas1/rightdoor/actions/runs/52806343118) including P2 and P3. The main workflow now requires an explicit model pass. | Entrant review and recording |
 | 2026-12-30 | access-review | Deployed e9a30d1c47674f4fbf156497ae2c749a and separate StepFree network e43c32564814462d890e87c5cf51b7b8. Official peer checker passed. MBTA Harvard → Kendall/MIT stop 70071 verified as Ashmont/Braintree. | Verify approval, chat and official public run |
 | 2026-12-31 | access-review · live | 129 tests passed. Verified StepFree with check_partner.mjs. A real browser read journey data cross-origin. Production ae34d0f2aa754ddb9d9809140d85168f guards elevator status claims and normalizes agent arguments. | Verify full Stage 1 with production and record evidence |
+| 2026-12-31 | access-review · verified | [Run 52918176292](https://github.com/miwas1/rightdoor/actions/runs/52918176292) passed 129 tests and full Stage 1 with real Claude, two agents and StepFree. Captured five live screenshots and silent walkthrough. | Entrant narration, YouTube and Devpost |

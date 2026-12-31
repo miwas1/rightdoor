@@ -57,7 +57,7 @@ const root = "https://rightdoor.grimp.workers.dev",
       expect(peers).toHaveLength(0);
       expect(msg).not.toMatch(/arriv(?:al|e).*?(?:on|is|at) (?:the )?Alewife/i);
       await p.locator("#assistant").scrollIntoViewIfNeeded();
-      await p.screenshot({ path: "/workspace/RightDoor-chat.png" });
+      await p.screenshot({ path: "artifacts/check-chat.png" });
     } else {
       for (const choice of ["decline", "allow"]) {
         calls = [];
@@ -66,7 +66,7 @@ const root = "https://rightdoor.grimp.workers.dev",
         await expect(button).toBeVisible({ timeout: 30000 });
         expect(peers).toHaveLength(0);
         if (choice === "allow")
-          await p.screenshot({ path: "/workspace/RightDoor-approval.png" });
+          await p.screenshot({ path: "artifacts/check-approval.png" });
         await button.click();
         await finish();
         console.log("Peer traffic", peers);

@@ -17,7 +17,7 @@ PASS    M4 manifest.router: The manifest names a default or BYOK LLM router (§3
           Default router: https://rightdoor.grimp.workers.dev/model.
           INFO: The site pays for the default model (publisher_funded), so a visitor needs no key.
 PASS    M5 manifest.peer_policy: The manifest states a peer policy (§3.3)
-          The manifest lists no partner origin, so the reference runtime calls a partner only through a named link: at the address bound to it, or one the visitor enters.
+          allowed_peers lists 1 partner origin.
 PASS    L1 links.read: links.json, when published, is public JSON (§3.3)
           https://rightdoor.grimp.workers.dev/links.json is public JSON.
 PASS    N1 network.read: The network file is public (§3.3)
@@ -29,16 +29,15 @@ PASS    N3 network.parse: The network file is a JSON or HOCON object (§2, §3.3
 PASS    N4 network.data_only: The network is resolved data (§2, §2.2)
           No unresolved substitution or local file path.
 PASS    N5 network.agents: The network has one or more agents with unique names (§2.1, §6)
-          1 agent: rightdoor_guide.
-          INFO: One agent. §6 asks for a two-agent network; Stage 1 accepts one.
+          2 agents: rightdoor_guide, access_advisor.
 PASS    N6 network.front_agent: The manifest's front_man is an agent in the network (§1.2, §3.1, §3.3)
           front_man "rightdoor_guide" is an agent in the network.
 PASS    N7 network.model: At least one agent has instructions (§2.1, §6)
-          Agents with instructions: rightdoor_guide.
+          Agents with instructions: rightdoor_guide, access_advisor.
 PASS    N8 network.references: Every tool an agent lists can be found (§2.1, §3.1)
-          Every tool is found: 0 agent calls, 0 coded tools, 0 toolbox tools, 0 partner networks, 0 named links, 0 MCP servers, 0 site actions by name.
+          Every tool is found: 1 agent call, 0 coded tools, 0 toolbox tools, 1 partner network, 0 named links, 0 MCP servers, 0 site actions by name.
 PASS    N9 network.peers: Partner network URLs use HTTPS and end in a network name (§3.2)
-          No partner networks.
+          Partners: https://rightdoor-stepfree.grimp.workers.dev/stepfree.
 PASS    N10 network.grounded: The site offers a grounded capability: MCP, a site action, or a coded or toolbox tool (§6)
           site actions in the manifest's actions.agentTools: read_journey.
 PASS    N11 network.private_context: Private-context allow rules name their fields (§2.1, §3.2, §5)
@@ -52,7 +51,7 @@ PASS    R1 runtime.reference: How the reference runtime would run the network (n
 
 Page check: https://rightdoor.grimp.workers.dev/ (Chrome/159.0.8154.58, the reference layout)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
-          The page made 4 model requests for rightdoor.grimp.workers.dev with the instructions of rightdoor_guide, and it ran the tool the check asked for. The check's script stood in for the model.
+          The page made 6 model requests for rightdoor.grimp.workers.dev with the instructions of rightdoor_guide, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with the reference runtime's layout.
           INFO: The site pays for its model (publisher_funded), so the check typed no key.
 PASS    P2 page.model: A real model accepts the page's request (§3, §6)
@@ -62,7 +61,7 @@ PASS    P3 page.grounded: The agents call a grounded capability (§6)
 INFO    P4 page.asks: The page asks before an action marked irreversible (§3.1)
           No action an agent can call is marked irreversible, so none needed a question.
 PASS    P5 page.partner: The page asks before it contacts a partner (§3.2, §4)
-          No partner.
+          The page asked before it contacted stepfree. The check said no, and the page sent it nothing.
 PASS    P6 page.key: The visitor's key goes only to the model router (§4)
           The check typed no key, and the page sent no provider a key of its own.
 
