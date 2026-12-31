@@ -5,6 +5,7 @@ import {
   windowFor,
   connect,
   transferAllowed,
+  detour,
 } from "./subway.js";
 import { parents, version } from "./subway-data.js";
 import { stations } from "../live/stations.js";
@@ -318,6 +319,7 @@ export async function journey(url) {
       const groups = path.slice(1).map((k, i) => legs(path[i], k));
       return connect(groups, via, details).map((t) => ({
         ...t,
+        detour: detour(t.legs),
         source: t.legs.every((l) => l.source === "prediction")
           ? "prediction"
           : t.legs.every((l) => l.source === "schedule")

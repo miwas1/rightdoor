@@ -202,3 +202,49 @@ export function connect(groups, via, details) {
   }
   return found.sort((a, b) => a.reach - b.reach || a.leave - b.leave);
 }
+const lineName = (route) =>
+  route.startsWith("Green-") ? "Green Line " + route.slice(6) : route + " Line";
+// Some stations have a wheelchair transfer from only one direction of a line.
+// The rider then rides past, turns back and arrives on the other platform. Say
+// so from the transfer records, or stay silent when they do not explain it.
+export function detour(legs) {
+  for (let i = 0; i + 2 < legs.length; i++) {
+    const [ride, back, onward] = legs.slice(i, i + 3);
+    if (ride.route.split("-")[0] !== back.route.split("-")[0]) continue;
+    const start = parents[ride.departurePlatform?.stopId],
+      turn = parents[ride.arrivalPlatform?.stopId],
+      hub = parents[back.arrivalPlatform?.stopId],
+      platform = onward.departurePlatform?.stopId;
+    if (!start || !turn || !hub || !platform) continue;
+    const passed = lines
+      .filter((l) => l.route === ride.route)
+      .map((l) => {
+        const a = l.places.indexOf(start),
+          h = l.places.indexOf(hub, a + 1);
+        return a !== -1 && h !== -1 && l.places.indexOf(turn, h + 1) !== -1
+          ? l.ids[h]
+          : null;
+      })
+      .filter(Boolean);
+    if (!passed.length || passed.some((k) => minimum(k, platform))) continue;
+    return {
+      passes: stations[hub],
+      turnsBackAt: stations[turn],
+      reason:
+        "This trip passes " +
+        stations[hub] +
+        " and comes back. MBTA transfer records list no wheelchair transfer there from the " +
+        lineName(ride.route) +
+        " toward " +
+        ride.toward +
+        " to the " +
+        lineName(onward.route) +
+        " toward " +
+        onward.toward +
+        ". Turning back at " +
+        stations[turn] +
+        " brings you to the platform that has one.",
+    };
+  }
+  return null;
+}

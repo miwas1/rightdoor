@@ -48,6 +48,23 @@
       </p>
     </div>
     <div class="box">
+      <h2>Call RightDoor from your agent</h2>
+      <p>
+        Any open agentic website can link to RightDoor. Add
+        <code>https://rightdoor.grimp.workers.dev</code> to
+        <code>allowed_peers</code> in your manifest and
+        <code>https://rightdoor.grimp.workers.dev/rightdoor</code> to your
+        agent’s <code>tools</code>. Your visitor approves the first contact and
+        the agents run in their browser on the model they chose.
+      </p>
+      <p>
+        The bridge shares one action, <code>read_journey</code>. It takes two
+        station names and returns trains, wheelchair transfer times, elevator
+        closures and a plain reason for any <code>detour</code>. It is read-only
+        and cannot see your page.
+      </p>
+    </div>
+    <div class="box">
       <h2>Build an accessible handoff</h2>
       <p>
         Validate doorway clearance, loading access and timing in your

@@ -24,6 +24,7 @@
   color: #175347;
 }
 #access {
+  margin-top: 48px;
   scroll-margin-top: 20px;
 }
 #plan p {
@@ -146,4 +147,82 @@
 #plan select {
   max-width: 100%;
   width: 100%;
+}
+.ask-bar {
+  margin-top: 18px;
+}
+.ask-bar label {
+  font-weight: 700;
+}
+.ask-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+#ask .ask-row input {
+  flex: 1 1 auto;
+  width: auto;
+  margin: 0;
+  min-width: 0;
+  font: inherit;
+  padding: 13px 14px;
+  border: 1px solid #a9beb6;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+}
+#ask .ask-row button {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+#ask .chips button {
+  width: auto;
+  margin: 0;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  padding: 9px 14px;
+  border: 1px solid #b9d2c5;
+  border-radius: 18px;
+  background: #ecf5eb;
+  color: #074536;
+  cursor: pointer;
+}
+.why {
+  margin: 14px 0;
+  padding: 12px;
+  background: #0e493e;
+  color: #e0ffb9;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.why small {
+  display: block;
+  margin-top: 4px;
+  color: #fff;
+  font-weight: 450;
+  line-height: 1.45;
+}
+#agent-app .advisor {
+  cursor: default;
+}
+#assistant,
+#agent-app {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 620px) {
+  .ask-row {
+    flex-direction: column;
+  }
+  #ask .ask-row input,
+  #ask .ask-row button {
+    width: 100%;
+  }
 }

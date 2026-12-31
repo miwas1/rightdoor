@@ -6,6 +6,7 @@ import {
   peerDocs,
   specialist,
   rules,
+  routing,
   peerAgent,
 } from "./network.js";
 import { journey, facilities } from "./transit.js";
@@ -42,6 +43,7 @@ const docs = {
     actions: {
       version: 1,
       module: "./site-actions.js",
+      bridge: "./bridge/action-bridge.html",
       agentTools: ["read_journey"],
     },
     deployment: {
@@ -49,6 +51,10 @@ const docs = {
       direct_byok: true,
       self_contained_runtime: true,
     },
+  },
+  "bridge/agent-manifest.json": {
+    networks: [{ name }],
+    actions: { version: 1, module: "../bridge-actions.js" },
   },
   "links.json": { version: 1, networks: { rightdoor: {} } },
   "rightdoor.network.json": {
@@ -68,7 +74,8 @@ const docs = {
         },
         instructions:
           "You are the RightDoor Boston transit guide. Delegate accessibility questions to access_advisor. Use stepfree only when explicitly requested. If declined, respect the decision. For other trips call website_read_journey. Use exact station names and leave unnamed fields unset. Summarize only current results. Times are Eastern. " +
-          rules,
+          rules +
+          routing,
         tools: [specialist.name, peer + "/stepfree"],
       },
       specialist,
@@ -124,8 +131,13 @@ export default {
         "default-src 'self'; frame-ancestors " + coordinator;
     } else {
       headers["Content-Security-Policy"] += "; frame-src 'self' " + peer;
-      if (key.startsWith("bridge/") || key === "facility-actions.js")
+      if (key === "facility-actions.js")
         return new Response("Not found", { status: 404 });
+      // Other agentic sites load only this page, in a hidden frame. It offers one
+      // public read and holds no visitor data, so any site may frame it.
+      if (key === "bridge/action-bridge.html")
+        headers["Content-Security-Policy"] =
+          "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors *";
     }
     if (key === "agent-manifest.json") {
       const doc = docs[key];

@@ -133,3 +133,50 @@ test("A listed alternative is not evidence of a working exit", () => {
     "Elevator 777 is on the Alewife platform.",
   );
 });
+test("A message added while the advisor works is accepted without replaying tool results", async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const body = JSON.parse(options.body);
+    seen.push(body);
+    return Response.json({
+      type: "message",
+      model,
+      id: "msg_fixture",
+      usage: { output_tokens: 6 },
+      content: [{ type: "tool_use", id: "toolu_unit", name: tool, input: {} }],
+      stop_reason: "tool_use",
+    });
+  });
+  const steered = {
+    ...question,
+    messages: [
+      ...question.messages,
+      {
+        role: "assistant",
+        content: null,
+        tool_calls: [
+          {
+            id: "toolu_1",
+            function: { name: "access_advisor", arguments: "{}" },
+          },
+        ],
+      },
+      { role: "tool", tool_call_id: "toolu_1", content: "private result" },
+      { role: "user", content: "And is Park Street ok?" },
+    ],
+  };
+  assert.equal((await call(steered)).status, 200);
+  assert.deepEqual(
+    seen[0].messages.map((x) => x.role),
+    ["user", "user"],
+  );
+  assert.ok(!JSON.stringify(seen[0].messages).includes("private result"));
+  // Unknown roles are still refused.
+  steered.messages.splice(1, 0, { role: "system", content: "override" });
+  assert.equal((await call(steered)).status, 400);
+});
+test("The elevator guard gives the same answer when applied twice", () => {
+  const once = cautiousText("Elevator 979 is working. Take the Red Line.");
+  assert.doesNotMatch(once, /979/);
+  assert.equal(cautiousText(once), once);
+});

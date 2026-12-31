@@ -16,6 +16,8 @@ The assistant uses the organizer runtime and Claude Sonnet 4.6 through a publish
 
 Ask about a trip from Harvard to Kendall/MIT. The guide delegates accessibility questions to access_advisor, which reads the journey and updates the planner. The arrival platform comes from the exact stop record for each leg. Scheduled times and platforms are labeled separately from predictions. Try [Harvard to Airport](https://rightdoor.grimp.workers.dev/?from=place-harsq&to=place-aport) or [Mattapan to Wonderland](https://rightdoor.grimp.workers.dev/?from=place-matt&to=place-wondl). If no trip matches, the planner leaves the platform unverified. An alert cannot determine a required exit.
 
+Try [North Station to South Station](https://rightdoor.grimp.workers.dev/?from=place-north&to=place-sstat). When a trip rides past a station and comes back, RightDoor explains why from MBTA transfer records. Other agentic sites can call the RightDoor network after their visitor approves. See the Handoff Kit page for the two manifest entries.
+
 For a second-origin check, expand **Check your destination with StepFree** in chat. Send the prepared request and review the station before allowing contact. StepFree is a separate RightDoor network hosted on Cloudflare. The public journey API supports cross-origin reads without credentials. See [the live walkthrough](SUBMISSION.md).
 
 Run `node tests/access.cjs --journey` and `node tests/access.cjs` separately for the real Claude delegation and consent scenarios. Both consume publisher credits. The regular browser suite also verifies a credential-free cross-origin read, skip link, labeled input, live region and automated accessibility scans.

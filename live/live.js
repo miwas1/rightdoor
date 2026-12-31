@@ -1,6 +1,7 @@
 import "./design.js";
 
 import { stations } from "./stations.js";
+import { cautiousText } from "./caution.js";
 const $ = (id) => document.getElementById(id);
 const time = (t) =>
   new Date(t).toLocaleTimeString("en-US", {
@@ -24,8 +25,15 @@ $("page").innerHTML = `<section class="hero"><div class="intro">
 <label><input id="watch" type="checkbox"> Refresh every minute</label></div>
 <button class="primary" id="go">Check trains →</button></div>
 <p>All 124 MBTA subway stations · Up to three changes · Framingham direct service. <a href="https://www.mbta.com/trip-planner">Open MBTA trip planner ↗</a></p></form>
+<form class="box ask-bar" id="ask"><label for="question">Or ask in your own words</label>
+<div class="ask-row"><input id="question" maxlength="300" autocomplete="off" required placeholder="How do I get from Harvard to Airport by wheelchair?"><button class="primary">Ask →</button></div>
+<div class="chips"><button type="button">North Station to South Station by wheelchair. Why that route?</button><button type="button">Which transfers from Harvard to Airport avoid elevator outages?</button></div></form>
 <p role="status" id="notice"></p><div id="results"></div><section id="access"><h2>Station access</h2><div class="grid" id="stations"></div></section>
 <p>Data provided by MassDOT. RightDoor is independent. Predictions change and elevator availability can change without notice. Confirm your route with the <a href="https://www.mbta.com/accessibility">MBTA accessibility team</a> or check <a href="https://www.mbta.com/alerts">official alerts</a>.</p>`;
+// Keep the answer beside the trip, ahead of the long station directory. The
+// assistant stays outside #page, whose button styles would reach into the chat.
+const credit = $("page").lastElementChild;
+$("assistant").after($("access"), credit);
 const params = new URLSearchParams(location.search);
 for (const key of ["from", "to"])
   $(key).value = Object.hasOwn(stations, params.get(key))
@@ -87,6 +95,12 @@ function itinerary(el, t) {
       );
     }
   }
+}
+function why(el, t) {
+  if (!t?.detour) return;
+  const note = add(el, "div", "Why pass " + t.detour.passes + "?");
+  note.className = "why";
+  add(note, "small", t.detour.reason);
 }
 function panel(s) {
   const el = add($("stations"), "div", "");
@@ -208,6 +222,7 @@ export async function check(refresh = false) {
               : "Arrival platform unverified")
         : "No matched departure. Platform unverified.",
     );
+    if (best?.detour) add(evidence, "p", best.detour.reason);
     add(
       evidence,
       "small",
@@ -324,6 +339,7 @@ export async function check(refresh = false) {
         );
         if (t.legs) {
           itinerary(el, t);
+          if (i === 0) why(el, t);
           add(
             el,
             "p",
@@ -402,9 +418,51 @@ document.addEventListener("visibilitychange", () => {
   else clearTimeout(timer);
 });
 check();
-import("/runtime/index.js")
+// Answers from a visitor's own model skip our Worker, so apply the same
+// elevator guard here before the page shows them.
+function guard(engine) {
+  const streamTurn = engine.streamTurn.bind(engine);
+  engine.streamTurn = (...args) => {
+    const stream = streamTurn(...args);
+    return {
+      steer: (text) => stream.steer(text),
+      async *[Symbol.asyncIterator]() {
+        for await (const event of stream)
+          yield event.type === "turn.completed" && event.result?.text
+            ? {
+                ...event,
+                result: {
+                  ...event.result,
+                  text: cautiousText(event.result.text),
+                },
+              }
+            : event;
+      },
+    };
+  };
+}
+// The runtime's panel lists sites. Show the second agent on this one too.
+function showAdvisor(trace) {
+  const node = document.createElement("div");
+  node.className = "ns-anode idle advisor";
+  node.innerHTML =
+    '<span class="ns-aicon" aria-hidden="true">♿</span><div class="ns-ameta"><div class="ns-aname">Access advisor</div><div class="ns-arole">checks transfers and elevators</div></div><span class="ns-adot"></span>';
+  $("ns-anodes").after(node);
+  trace.addEventListener("event", ({ detail: e }) => {
+    const state =
+      e.phase === "start" && e.kind === "run"
+        ? "idle"
+        : e.kind === "agent" && e.agent === "access_advisor"
+          ? { start: "active", end: "done" }[e.phase]
+          : null;
+    if (state) node.className = "ns-anode advisor " + state;
+  });
+}
+const assistant = import("/runtime/index.js")
   .then(({ boot }) => boot("#agent-app", { originUrl: location.origin + "/" }))
-  .then(() => {
+  .then(({ engine, trace }) => {
+    guard(engine);
+    showAdvisor(trace);
     const log = $("ns-msgs");
     log.tabIndex = 0;
     log.setAttribute("role", "log");
@@ -423,8 +481,28 @@ import("/runtime/index.js")
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.focus();
     };
+    return true;
   })
   .catch(() => {
     $("agent-app").textContent =
       "The assistant could not load. Reload to reconnect.";
   });
+async function ask(text) {
+  $("assistant").scrollIntoView();
+  if (!(await assistant)) return;
+  const input = $("ns-input");
+  input.value = text;
+  $("ns-send").click();
+  $("agent-app").scrollIntoView();
+  input.focus({ preventScroll: true });
+}
+$("ask").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("question").value.trim();
+  if (text) ask(text);
+};
+for (const chip of document.querySelectorAll("#ask .chips button"))
+  chip.onclick = () => {
+    $("question").value = chip.textContent;
+    ask(chip.textContent);
+  };

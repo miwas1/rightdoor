@@ -111,3 +111,34 @@ test("Pair predictions across platforms and suppress scheduled copies of observe
   const fallback = splitFeed(feed, keys, { blocked: new Set(["x"]) });
   assert.equal(fallback[keys[0]].data.length, 0);
 });
+import { detour } from "../workers/subway.js";
+const leg = (route, toward, a, b) => ({
+  route,
+  toward,
+  departurePlatform: { stopId: a },
+  arrivalPlatform: { stopId: b },
+});
+test("Explain riding past Downtown Crossing only when records show no transfer that way", () => {
+  // North Station, Tufts and back. 70020 is the Forest Hills platform.
+  const back = leg("Orange", "Oak Grove", "70017", "70021"),
+    red = leg("Red", "Braintree", "70077", "70079");
+  const d = detour([
+    leg("Orange", "Forest Hills", "70026", "70016"),
+    back,
+    red,
+  ]);
+  assert.equal(d.passes, "Downtown Crossing");
+  assert.equal(d.turnsBackAt, "Tufts Medical Center");
+  assert.match(d.reason, /no wheelchair transfer there from the Orange Line/);
+  assert.equal(minimum("70020", "70077"), undefined);
+  // An ordinary two-change trip has nothing to explain.
+  assert.equal(
+    detour([
+      leg("Red", "Ashmont", "70067", "70077"),
+      leg("Orange", "Oak Grove", "70021", "70023"),
+      leg("Blue", "Wonderland", "70042", "70048"),
+    ]),
+    null,
+  );
+  assert.equal(detour([leg("Red", "Ashmont", null, null), back, red]), null);
+});

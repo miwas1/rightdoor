@@ -1,4 +1,6 @@
 import { stations } from "../live/stations.js";
+import { cautiousText } from "../live/caution.js";
+export { cautiousText };
 export const model = "claude-sonnet-4-6";
 const journeyTool = "website_read_journey";
 const station = { type: "string", enum: Object.values(stations) };
@@ -128,8 +130,12 @@ function build(payload, agents) {
     answer = last.role === "tool";
   const userIndex = m.findLastIndex((x) => x.role === "user");
   validate(userIndex > 0 && userIndex === m.length - (answer ? 3 : 1));
+  // A visitor can add a message while the agents work. The history then holds
+  // earlier tool calls and results. Drop those and look the facts up again.
   const messages = m
-    .slice(Math.max(1, userIndex - 4), userIndex + 1)
+    .slice(1, userIndex + 1)
+    .filter((x) => x.role !== "tool" && !x.tool_calls)
+    .slice(-5)
     .map((x) => {
       validate(
         ["user", "assistant"].includes(x.role) &&
@@ -168,7 +174,7 @@ function build(payload, agents) {
     model,
     system:
       instructions +
-      " Only answer Greater Boston transit and accessibility questions. Decline unrelated requests. Use everyday language. For connections summarize just the first itinerary, each change and the time source in one short paragraph. Do not repeat each platform. Keep answers under 100 words. A directory entry, alternative described for boarding, or absence of a closure NEVER establishes working equipment. Report only listed locations and reported closures. Do not recommend an elevator, state one works or is available, or apply boarding instructions to exits. Never show JSON field names or markup. State the verified platform or that it cannot be confirmed. Never assign an elevator to a rider.",
+      " Only answer Greater Boston transit and accessibility questions. Decline unrelated requests. Use everyday language. For connections summarize just the first itinerary, each change and the time source in one short paragraph, then any detour reason and excluded stations. Do not repeat each platform. Keep answers under 100 words. A directory entry, alternative described for boarding, or absence of a closure NEVER establishes working equipment. Report only listed locations and reported closures. Do not recommend an elevator, state one works or is available, or apply boarding instructions to exits. Never show JSON field names or markup. State the verified platform or that it cannot be confirmed. Never assign an elevator to a rider.",
     max_tokens: answer ? 1024 : 160,
     messages,
     tools,
@@ -176,27 +182,6 @@ function build(payload, agents) {
       ? { type: "none" }
       : { type: "tool", name: tool, disable_parallel_tool_use: true },
   };
-}
-// Never convert a directory entry or an absence of alerts into a positive
-// status claim. Drop the entire sentence rather than rewriting the claim.
-export function cautiousText(text) {
-  const unsafe =
-    /\b(?:elevators?|lifts?|\d{3})\b[^.!?\n]{0,145}\b(?:available|working|operational|in service|functional|open|running|usable|required exit|your exit)\b|\b(?:use|take|choose|accessible via|exit via|available|working|operational)\s+(?:the\s+)?(?:elevator|lift)\s*#?\d+|\b(?:your|the required) exit (?:is|requires)\b/i;
-  let removed = false;
-  const clean = text
-    .split(/(?<=[.!?]) +|(?=\n)/)
-    .filter((part) => {
-      if (!unsafe.test(part)) return true;
-      removed = true;
-      return false;
-    })
-    .join(" ")
-    .replace(/ +\n/g, "\n")
-    .trim();
-  return removed
-    ? clean +
-        "\n\nA listed elevator may be out of service. Confirm your step-free exit with the MBTA."
-    : clean;
 }
 function completion(data, tool) {
   validate(
@@ -286,7 +271,10 @@ export async function claude(req, env, instructions) {
       ).success ||
       !(await env.SITE_LIMIT.limit({ key: "rightdoor" })).success
     )
-      return failure(429, "Claude is busy. Try again in one minute.");
+      return failure(
+        429,
+        "Claude is busy. Try again in one minute, or add your own key under AI model settings.",
+      );
     if (!/^sk-ant-[!-~]+$/.test(env.ANTHROPIC_API_KEY))
       return failure(503, "Claude key format needs review.");
     stage = "provider connection";
@@ -321,7 +309,9 @@ export async function claude(req, env, instructions) {
       console.warn("Anthropic status", r.status, category);
       return failure(
         r.status === 429 ? 429 : 502,
-        "Claude is unavailable (" + category + "). Please try again later.",
+        "Claude is unavailable (" +
+          category +
+          "). Add your own key under AI model settings, or use the planner above.",
       );
     }
     const data = await r.json();
