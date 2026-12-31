@@ -90,18 +90,36 @@ export async function places(url, env) {
   const q = cut(url.searchParams.get("q"), 120),
     near = point(url.searchParams.get("near"));
   if (!q || q.length < 2) return reply({ error: "Name a place." }, 400);
-  const found = await read(
-    ROUTER +
-      "v1/geocode?" +
-      new URLSearchParams({
-        text: q,
-        ...(near && { place: near.join(","), placeBias: "3" }),
-      }),
-    86400,
-    env,
-  );
+  const lookup = (text, at) =>
+    read(
+      ROUTER +
+        "v1/geocode?" +
+        new URLSearchParams({
+          text,
+          ...(at && { place: at.join(","), placeBias: "3" }),
+        }),
+      86400,
+      env,
+    );
+  let found = await lookup(q, near);
   if (!Array.isArray(found))
     return reply({ error: "Place search is unavailable." }, 502);
+  // "Harvard Square, Boston" is really in Cambridge. Look for the bare name close
+  // by as well, so a neighbouring city is not missed.
+  const bare = q.split(",")[0].trim();
+  if (found[0] && bare !== q && bare.length > 2) {
+    const at = [found[0].lat, found[0].lon],
+      close = await lookup(bare, at);
+    if (Array.isArray(close))
+      found = [...found, ...close.filter((x) => km(at, [x.lat, x.lon]) < 25)];
+  }
+  // A landmark or station with exactly this name beats a street that shares it.
+  const exact = (x) =>
+    x.type !== "ADDRESS" && plain(x.name) === plain(bare) ? 0 : 1;
+  found = found
+    .map((x, n) => ({ x, n }))
+    .sort((a, b) => exact(a.x) - exact(b.x) || a.n - b.n)
+    .map(({ x }) => x);
   const list = [];
   for (const x of found) {
     const at = [x.lat, x.lon];
@@ -125,7 +143,9 @@ export async function places(url, env) {
         110,
       ),
       osm: x.type === "PLACE" && /^(node|way|relation)\/\d+$/.exec(x.id)?.[0],
-      stop: x.type === "STOP",
+      kind:
+        { STOP: "transit stop", ADDRESS: "street or address" }[x.type] ||
+        "place",
     });
     if (list.length === 4) break;
   }
@@ -153,13 +173,17 @@ export async function places(url, env) {
     }
   }
   return reply({
-    places: list.map(({ at, name, area, osm, stop }) => {
+    places: list.map(({ at, name, area, osm, kind }) => {
+      const twin = list.find(
+        (y) => y.at !== at && plain(y.name) === plain(name) && km(y.at, at) > 1,
+      );
       const zone = tzlookup(...at);
       return {
         id: at.map((n) => n.toFixed(5)).join(","),
         name,
         area,
-        kind: stop ? "transit stop" : "place",
+        kind,
+        sameNameIn: twin?.area,
         localNow: localTime(Date.now(), zone),
         access: access(tags.get(osm)),
       };
@@ -233,7 +257,32 @@ export const operators = [
   },
 ];
 const mbta = (s) => /^us-ma-MBTA_(.+)$/.exec(s?.stopId || "")?.[1];
-export async function inspect(legs, reports, routed = true) {
+// Official boarding records. The router does not read them, and will happily
+// send a wheelchair user to a station with stairs only.
+export async function boardingRecords(itineraries, env) {
+  const ids = new Set();
+  for (const i of itineraries)
+    for (const l of i.legs)
+      if (l.mode !== "WALK")
+        for (const s of [l.from, l.to]) if (mbta(s)) ids.add(mbta(s));
+  const records = new Map();
+  if (!ids.size) return records;
+  const doc = await read(
+    "https://api-v3.mbta.com/stops?" +
+      new URLSearchParams({ "filter[id]": [...ids].sort().join(",") }),
+    3600,
+    env,
+  );
+  for (const x of doc?.data || [])
+    records.set(x.id, x.attributes.wheelchair_boarding);
+  return records;
+}
+export async function inspect(
+  legs,
+  reports,
+  routed = true,
+  boarding = new Map(),
+) {
   const checks = [],
     add = (status, text, extra) => checks.push({ status, text, ...extra });
   const rides = legs.filter((l) => l.mode !== "WALK"),
@@ -299,6 +348,27 @@ export async function inspect(legs, reports, routed = true) {
         { source: "MassDOT", station: next.from.name },
       );
   });
+  const barred = new Set(),
+    unlisted = new Set();
+  for (const l of rides)
+    for (const s of [l.from, l.to]) {
+      const record = boarding.get(mbta(s));
+      if (record === 2) barred.add(s.name);
+      else if (record !== 1) unlisted.add(s.name);
+    }
+  for (const name of barred)
+    add("blocked", "MBTA lists " + name + " as not wheelchair accessible.", {
+      station: name,
+      source: "MassDOT",
+    });
+  if (unlisted.size)
+    add(
+      "unknown",
+      "No record here confirms step-free boarding at " +
+        [...unlisted].slice(0, 4).join(", ") +
+        (unlisted.size > 4 ? " and other stops" : "") +
+        ".",
+    );
   const stations = new Map();
   for (const l of rides)
     for (const s of [l.from, l.to])
@@ -323,7 +393,7 @@ export async function inspect(legs, reports, routed = true) {
         source: operator.name,
         officialAlternative: r.alternative,
       });
-    if (!hits.length)
+    if (!hits.length && !barred.has(s.name))
       add("clear", "No lift outage reported at " + s.name + ".", {
         source: operator.name,
       });
@@ -445,13 +515,15 @@ export async function trip(url, env) {
           arriveBy: String(by === "arrive"),
           pedestrianProfile: "WHEELCHAIR",
           useRoutedTransfers: String(routed),
-          numItineraries: "6",
+          numItineraries: "15",
           maxPreTransitTime: "1200",
           maxPostTransitTime: "1200",
           ...(surface && { transitModes: "BUS,TRAM" }),
         }),
       60,
       env,
+      // A free, shared service. It is sometimes slow.
+      22000,
     );
     return (
       doc?.itineraries &&
@@ -473,7 +545,7 @@ export async function trip(url, env) {
   if (!mapped && !wider?.length)
     return reply({ error: "The trip router is unavailable. Try again." }, 502);
   const late = (i) => by === "arrive" && Date.parse(i.endTime) > time + 60000;
-  const seen = new Set(),
+  const seen = new Map(),
     picked = [];
   let avoided = 0;
   for (const i of [...(mapped || []), ...(wider || [])]) {
@@ -489,20 +561,25 @@ export async function trip(url, env) {
       continue;
     }
     const key = rides.map((l) => label(l) + l.from.name + l.to.name).join("|");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    picked.push(i);
+    // Keep a few departures of each route. One may have too short a change.
+    const times = seen.get(key) || new Set();
+    if (times.has(i.startTime) || times.size >= 3) continue;
+    seen.set(key, times.add(i.startTime));
+    picked.push({ ...i, key });
   }
   const cache = new Map();
   const reports = (o) => {
     if (!cache.has(o)) cache.set(o, o.load(env));
     return cache.get(o);
   };
+  const candidates = picked.slice(0, 40),
+    boarding = await boardingRecords(candidates, env);
   const options = await Promise.all(
-    picked.slice(0, 14).map(async (i) => {
-      const checks = await inspect(i.legs, reports, i.routed);
+    candidates.map(async (i) => {
+      const checks = await inspect(i.legs, reports, i.routed, boarding);
       const paths = i.legs.filter((l) => l.mode === "WALK");
       return {
+        key: i.key,
         status: worst(checks),
         leave: localTime(Date.parse(i.startTime), zone),
         arrive: localTime(Date.parse(i.endTime), zone),
@@ -539,13 +616,20 @@ export async function trip(url, env) {
       ? b.leave.localeCompare(a.leave)
       : a.arrive.localeCompare(b.arrive);
   options.sort((a, b) => rank[a.status] - rank[b.status] || time0(a, b));
-  // Keep the best-confirmed option, then the quickest usable ones to compare.
-  const [first, ...rest] = options;
-  rest.sort(
-    (a, b) =>
-      (a.status === "blocked") - (b.status === "blocked") || time0(a, b),
-  );
-  const shown = first ? [first, ...rest.slice(0, 2)] : [];
+  const routes = new Set();
+  const unique = options.filter((o) => !routes.has(o.key) && routes.add(o.key)),
+    usable = unique.filter((o) => o.status !== "blocked").sort(time0),
+    gentle = usable
+      .slice()
+      .sort((a, b) => a.longestStretchMetres - b.longestStretchMetres),
+    blocked = unique.filter((o) => o.status === "blocked").sort(time0);
+  // Offer the best confirmed, the best timed and the least street travel. Add a
+  // better timed option that is blocked, so the reason to avoid it is visible.
+  const shown = [
+    ...new Set([unique[0], usable[0], gentle[0], usable[1]].filter(Boolean)),
+  ].slice(0, 3);
+  if (blocked[0] && (!usable[0] || time0(blocked[0], usable[0]) < 0))
+    shown.push(blocked[0]);
   let reason;
   if (!options.length) {
     const near = await read(
@@ -575,7 +659,7 @@ export async function trip(url, env) {
       avoid,
       vehicles: surface ? "surface" : "any",
     },
-    options: shown,
+    options: shown.map(({ key, ...o }) => o),
     reason,
     caution:
       "Clear means no problem was reported. It does not prove a lift is working or a path is usable.",

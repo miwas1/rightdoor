@@ -44,6 +44,8 @@ For a second opinion near Boston, the guide can ask StepFree, a separate network
 
 ## Challenges I ran into
 
+Testing with a real model caught a dangerous answer. The general router sent a wheelchair user to Boylston, a Boston station the MBTA lists as not accessible. RightDoor had only checked it for lift outages, found none and passed the trip. It now reads the official boarding record for every MBTA stop, and marks stops elsewhere unconfirmed.
+
 Silence was the hardest data to handle. Some timetables leave out wheelchair access, and the router reports that gap the same way it reports a refusal. London’s lift feed does not cover every National Rail station. I label both unconfirmed.
 
 An earlier version also explained a Boston detour with too much confidence. It looked only at transfers inside one station and missed a route through a concourse to the next. That taught me to state what the records show and stop there.

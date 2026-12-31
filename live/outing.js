@@ -10,7 +10,7 @@ function add(parent, tag, text, className) {
   return el;
 }
 const examples = [
-  "I use a wheelchair. Harvard Square to the New England Aquarium in Boston by 2 pm tomorrow, and home by 6",
+  "I use a wheelchair. Harvard Square in Cambridge, Massachusetts to the New England Aquarium by 2 pm tomorrow, and home by 6",
   "King’s Cross to the Cutty Sark in London, step-free, by 3 pm tomorrow",
   "Sarit Centre to Nairobi National Museum by wheelchair, tomorrow at 10 am",
 ];

@@ -29,7 +29,7 @@ export async function planTrip(request) {
   const known = (id) => places.get(id) || { name: "Selected place" };
   count++;
   trip.options.forEach((o, i) => {
-    o.id = count + "ABC"[i];
+    o.id = count + "ABCDE"[i];
     options.set(o.id, {
       trip,
       request,

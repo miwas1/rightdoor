@@ -13,7 +13,7 @@ import { journey, facilities } from "./transit.js";
 import { places, trip } from "./world.js";
 const description = guide.function.description;
 const sample_queries = [
-  "I use a wheelchair. Get me from Harvard Square to the New England Aquarium by 2 pm tomorrow, and home by 6.",
+  "I use a wheelchair. Get me from Harvard Square in Cambridge, Massachusetts to the New England Aquarium by 2 pm tomorrow, and home by 6.",
   "King's Cross to the Cutty Sark in London, step-free, arriving by 3 pm tomorrow.",
   "Plan a trip from Sarit Centre to Nairobi National Museum tomorrow at 10 am. I use a wheelchair.",
 ];

@@ -6,6 +6,8 @@
 
 Venue access comes from OpenStreetMap tags through the Overpass API. Volunteers maintain them, so a record can be missing or old. The page shows the date when one is recorded.
 
+The router does not check whether a station is accessible. For MBTA stops RightDoor reads the official wheelchair_boarding record. A 2 blocks the trip. A missing record, and every stop outside the MBTA, is unconfirmed.
+
 Live lift reports cover the MBTA, and Transport for London’s Underground and DLR stations. London’s National Rail stations are outside that feed and stay unconfirmed. Elsewhere no lift source is connected. To add an operator, extend `operators` in workers/world.js.
 
 # Boston station status data

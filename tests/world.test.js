@@ -7,6 +7,7 @@ import {
   inspect,
   operators,
   trip,
+  places,
 } from "../workers/world.js";
 const [mbta, tfl] = operators;
 const stop = (name, id, more) => ({
@@ -179,4 +180,123 @@ test("Bad requests never reach the router, and no coverage is said plainly", asy
       .filter((u) => u.includes("/plan"))
       .every((u) => u.includes("pedestrianProfile=WHEELCHAIR")),
   );
+});
+
+test("A station listed as not accessible is blocked, and silence is unknown", async () => {
+  // Boylston has stairs only. The worldwide router still suggests it.
+  const legs = [
+    ride(
+      stop("North Station", "70206"),
+      stop("Boylston", "70159"),
+      "10:00",
+      "10:12",
+      { mode: "TRAM" },
+    ),
+  ];
+  const known = new Map([
+    ["70206", 1],
+    ["70159", 2],
+  ]);
+  const checks = await inspect(legs, none, true, known);
+  assert.match(found(checks, "blocked")[0].text, /Boylston as not wheelchair/);
+  assert(!found(checks, "clear").some((c) => c.text.includes("Boylston")));
+  assert.equal(found(checks, "unknown").length, 0);
+  // When the record cannot be read, nothing is assumed.
+  const silent = await inspect(legs, none);
+  assert.match(found(silent, "unknown")[0].text, /North Station, Boylston/);
+});
+
+test("A departure with a workable change is kept over a tight one on the same route", async (t) => {
+  const at = (m) => new Date(Date.now() + m * 60000).toISOString();
+  const journey = (start, wait) => {
+    const leg = (a, b, from, to, name) => ({
+      mode: "SUBWAY",
+      displayName: name,
+      wheelchairAccessible: "ACCESSIBLE",
+      from: stop(a, from),
+      to: stop(b, to),
+      startTime: at(name === "Orange Line" ? start : start + 5 + wait),
+      endTime: at(name === "Orange Line" ? start + 5 : start + 9 + wait),
+    });
+    return {
+      startTime: at(start),
+      endTime: at(start + 9 + wait),
+      duration: 60 * (9 + wait),
+      legs: [
+        leg(
+          "Tufts Medical Center",
+          "Downtown Crossing",
+          "70017",
+          "70021",
+          "Orange Line",
+        ),
+        leg("Downtown Crossing", "South Station", "70077", "70079", "Red Line"),
+      ],
+    };
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes("/plan"))
+      return Response.json({ itineraries: [journey(20, 3), journey(30, 9)] });
+    if (url.includes("/stops?filter"))
+      return Response.json({
+        data: ["70017", "70021", "70077", "70079"].map((id) => ({
+          id,
+          attributes: { wheelchair_boarding: 1 },
+        })),
+      });
+    return Response.json(url.includes("mbta") ? { data: [] } : []);
+  });
+  const r = await trip(
+    new URL("https://x/?from=42.3497,-71.0639&to=42.3523,-71.0552"),
+    {},
+  );
+  const { options } = await r.json();
+  assert.equal(options.length, 1);
+  assert.equal(options[0].status, "clear");
+  assert.equal(options[0].key, undefined);
+});
+
+test("A landmark beats a street with the same name in the next city", async (t) => {
+  const area = (name) => [{ name, adminLevel: 8, default: true }];
+  const street = {
+    type: "ADDRESS",
+    name: "Harvard Square",
+    lat: 42.3726,
+    lon: -71.0632,
+    areas: area("Boston"),
+  };
+  const square = {
+    type: "PLACE",
+    id: "node/1",
+    name: "Harvard Square",
+    lat: 42.3735,
+    lon: -71.1189,
+    areas: area("Cambridge"),
+  };
+  const far = {
+    ...square,
+    id: "node/2",
+    lat: 36.1,
+    lon: -95.9,
+    areas: area("Tulsa"),
+  };
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(
+      !url.includes("geocode")
+        ? { elements: [] }
+        : url.includes("Boston")
+          ? [street]
+          : [far, square],
+    ),
+  );
+  const r = await places(
+    new URL(
+      "https://x/?" + new URLSearchParams({ q: "Harvard Square, Boston" }),
+    ),
+    {},
+  );
+  const { places: list } = await r.json();
+  assert.equal(list[0].area, "Cambridge");
+  assert.equal(list[0].sameNameIn, "Boston");
+  assert(!list.some((x) => x.area === "Tulsa"));
 });

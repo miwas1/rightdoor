@@ -1,7 +1,7 @@
 // Never turn a directory entry or an absence of alerts into a positive status
 // claim. Drop the whole sentence rather than rewriting it.
 const status =
-  /\b(?:elevators?|lifts?)\b[^.!?\n]{0,145}\b(?:available|working|operational|in service|functional|open|running|usable|required exit|your exit)\b|\b(?:available|working|operational)\s+(?:the\s+)?(?:elevator|lift)\s*#?\d+|\b(?:your|the required) exit (?:is|requires)\b/i;
+  /\b(?:elevators?|lifts?)\b[^.!?\n]{0,145}\b(?:available|working|operational|in service|functional|open|running|usable|clear|fine|required exit|your exit)\b|\b(?:available|working|operational)\s+(?:the\s+)?(?:elevator|lift)\s*#?\d+|\b(?:your|the required) exit (?:is|requires)\b/i;
 const direction =
   /\b(?:use|take|choose|accessible via|exit via)\s+(?:the\s+)?(?:elevator|lift)\s*#?\d+/i;
 // Saying that nobody knows, or passing on an operator's own advice, is fine.

@@ -198,7 +198,13 @@ test("Status claims are removed. Unknowns and an operator's own advice stay", ()
   assert.doesNotMatch(result, /866/);
   assert.match(result, /Confirm your step-free exit/);
   assert.equal(cautiousText(result), result);
+  for (const claim of [
+    "All lifts on this route are reported clear.",
+    "The lifts are fine today.",
+  ])
+    assert.doesNotMatch(cautiousText(claim), /clear|fine/);
   for (const fine of [
+    "No lift outage was reported at North Station.",
     "Elevator 777 is on the Alewife platform.",
     "No live lift data is available for Paris.",
     "Ask staff whether the lift is working.",
