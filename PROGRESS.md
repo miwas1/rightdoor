@@ -1,10 +1,12 @@
 # RightDoor progress and session handoff
 
-**2026-12-31 UTC · Platform safety and StepFree release**
+**2026-12-31 UTC · Subway network and accessible transfers**
 
 The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is funded by RightDoor. Read RELEASE.md before deploying to retain the encrypted secret and rate limits. Final submission and entrant video remain open.
 
 ## Last known state
+
+- Subway release covers all 124 MBTA subway stations and retains Framingham direct service. See DATA.md for GTFS renewal and transfer screening. [Release checks](https://github.com/miwas1/rightdoor/actions/workflows/check.yml?query=branch%3Amain). Re-record the walkthrough before submission because the planner now includes scheduled service and changes.
 
 - [Production verification](https://github.com/miwas1/rightdoor/actions/runs/52918176292) passed 129 tests, real inference, the two-agent public network and the separate StepFree check. Deployment ae34d0f2aa754ddb9d9809140d85168f. See [current report](artifacts/stage1.txt) and [narration and submission](SUBMISSION.md). Next steps are entrant narration, public YouTube upload, Devpost submission and keeping access funded through judging.
 
@@ -103,3 +105,4 @@ gh run list --limit 3
 | 2026-12-31 | access-review · verified | [Run 52918176292](https://github.com/miwas1/rightdoor/actions/runs/52918176292) passed 129 tests and full Stage 1 with real Claude, two agents and StepFree. Captured five live screenshots and silent walkthrough. | Entrant narration, YouTube and Devpost |
 | 2026-12-31 | subway · topology | Imported MBTA winter GTFS and cross-checked 124 parent stations against V3. Found structural paths for 15,252 ordered pairs. Four routing tests passed. | Integrate live journeys and transfer screening |
 | 2026-12-31 | subway · deployed | 134 local tests passed. Preview verified direct, branch, two- and three-transfer journeys. Coordinator ae469d65e51b4219a0e1c11367a19088 and StepFree 5ba4c57b468c479ba2564bef3a195305 deployed. | Check live Claude, production browsers and full Stage 1 |
+| 2026-12-31 | subway · platform evidence | [Stage 1 and partner checks](https://github.com/miwas1/rightdoor/actions/runs/52925724081) passed. Restricted chat platform evidence to predictions after Claude overstated timetable certainty. Coordinator e5e5340a1efc4840b86c373ca29b5440 and StepFree c9381569cd164142bc00bfef4a9c548b. 134 local tests passed. | Verify release workflow and refresh submission recording |

@@ -42,6 +42,16 @@ export function registerActions(actions) {
         delete stop.elevators;
         for (const a of stop.alerts) delete a.guidance;
       }
+      // Keep planned platform labels on the timetable card, outside Claude's
+      // prediction evidence. A later live refresh can establish the platform.
+      for (const t of data.trips || []) {
+        for (const segment of [t, ...(t.legs || [])]) {
+          if (segment.source === "schedule" || segment.source === "mixed") {
+            segment.arrivalPlatform = null;
+            segment.departurePlatform = null;
+          }
+        }
+      }
       const time = (t) =>
         new Date(t).toLocaleString("en-US", { timeZone: "America/New_York" });
       return {
