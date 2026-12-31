@@ -1,120 +1,91 @@
 1
-00:00:00,120 --> 00:00:05,779
-Can I get from Harvard to Airport by
-wheelchair if an elevator is down?
+00:00:00,000 --> 00:00:02,882
+One elevator is out at Park Street in Boston.
 
 2
-00:00:05,839 --> 00:00:09,820
-I built RightDoor for
-all 124 subway stations.
+00:00:02,882 --> 00:00:07,557
+If you use a wheelchair, that can send you past your stop and back again.
 
 3
-00:00:10,120 --> 00:00:14,980
-I ask which transfers avoid outages
-and how much time I’ll have.
+00:00:07,557 --> 00:00:10,055
+An outage list tells you what’s broken.
 
 4
-00:00:15,040 --> 00:00:19,210
-My browser runs a guide and
-an accessibility advisor.
+00:00:10,055 --> 00:00:13,000
+RightDoor tells you what it does to your trip.
 
 5
-00:00:19,270 --> 00:00:23,820
-They use Claude. I cover the
-cost, so visitors need no key.
+00:00:13,000 --> 00:00:17,921
+I ask how to get from North Station to South Station.
 
 6
-00:00:24,120 --> 00:00:27,790
-Claude reads the same journey
-the planner shows me.
+00:00:17,921 --> 00:00:24,142
+Two agents run in my browser, a guide and an accessibility advisor.
 
 7
-00:00:27,850 --> 00:00:30,800
-Take the Red Line to Downtown Crossing,
+00:00:24,142 --> 00:00:25,999
+No login and no key.
 
 8
-00:00:30,860 --> 00:00:34,820
-the Orange Line to State, then
-the Blue Line to Airport.
+00:00:26,000 --> 00:00:28,388
+The answer looks wrong at first.
 
 9
-00:00:35,120 --> 00:00:37,809
-The planner has switched to my trip.
+00:00:28,388 --> 00:00:35,851
+Ride the Orange Line past Downtown Crossing to Tufts Medical Center, then turn around and come back.
 
 10
-00:00:37,869 --> 00:00:40,739
-The MBTA reports two elevator closures.
+00:00:35,851 --> 00:00:36,672
+Here’s why.
 
 11
-00:00:40,799 --> 00:00:44,820
-RightDoor rules out transfers
-at Park Street and Haymarket.
+00:00:36,672 --> 00:00:42,344
+MBTA records list no wheelchair transfer from this platform to the Red Line.
 
 12
-00:00:45,120 --> 00:00:48,395
-At Downtown Crossing I have eleven minutes.
+00:00:42,344 --> 00:00:46,000
+Coming back puts me on the platform that has one.
 
 13
-00:00:48,455 --> 00:00:53,819
-RightDoor checks the wheelchair transfer
-time between these specific platforms.
+00:00:46,000 --> 00:00:53,333
+Each change shows the minutes between trains and how long the wheelchair transfer needs.
 
 14
-00:00:53,879 --> 00:00:57,820
-With the buffer, it recommends
-allowing seven minutes.
+00:00:53,333 --> 00:00:57,000
+Every time is marked predicted or scheduled.
 
 15
-00:00:58,120 --> 00:01:03,612
-Here’s the actual maintenance alert for
-elevator nine seventy-nine at Park Street.
+00:00:57,000 --> 00:01:01,432
+Park Street would be the simple change.
 
 16
-00:01:03,672 --> 00:01:07,820
-The alert is live. The train
-times come from the schedule.
+00:01:01,432 --> 00:01:07,000
+Here’s the live elevator alert that rules it out.
 
 17
-00:01:08,120 --> 00:01:12,882
-For a second check, I can share
-the station name with StepFree.
+00:01:07,000 --> 00:01:15,611
+For a second check, my assistant can ask StepFree, a separate network I host on another site.
 
 18
-00:01:12,942 --> 00:01:16,167
-I host that network on a separate site.
+00:01:15,611 --> 00:01:22,000
+My browser waits for my permission, and shares only the station name.
 
 19
-00:01:16,227 --> 00:01:18,972
-My browser waits for permission.
+00:01:22,000 --> 00:01:24,471
+It works the other way too.
 
 20
-00:01:19,032 --> 00:01:20,820
-I can also decline.
+00:01:24,471 --> 00:01:31,517
+Any agentic website can call RightDoor for its own visitors, once they agree.
 
 21
-00:01:21,120 --> 00:01:24,507
-StepFree reads the
-station’s elevator records.
+00:01:31,517 --> 00:01:36,000
+The action is read-only and can’t see their page.
 
 22
-00:01:24,567 --> 00:01:29,820
-A directory tells me what’s installed.
-It can’t promise an elevator is working.
+00:01:36,000 --> 00:01:44,218
+RightDoor covers all one hundred twenty-four subway stations, and it’s open source.
 
 23
-00:01:30,120 --> 00:01:32,775
-Longer journeys work too.
-
-24
-00:01:32,835 --> 00:01:38,820
-Here’s Mattapan to Wonderland, with
-three changes across four lines.
-
-25
-00:01:39,120 --> 00:01:44,749
-I published the Handoff Kit so other
-sites can check transfers too.
-
-26
-00:01:44,809 --> 00:01:47,820
-Try your own trip on RightDoor.
+00:01:44,218 --> 00:01:46,000
+Try your own trip.

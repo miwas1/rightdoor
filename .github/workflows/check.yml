@@ -33,6 +33,9 @@ jobs:
         run: grep -E '^PASS[[:space:]]+P2 page[.]model' stage1.txt
       - name: Verify the named StepFree partner network
         run: node upstream/skills/agentify-website/scripts/check_partner.mjs https://rightdoor-stepfree.grimp.workers.dev/stepfree --origin https://rightdoor.grimp.workers.dev
+      - name: Verify other sites can call RightDoor
+        if: github.ref == 'refs/heads/main'
+        run: node upstream/skills/agentify-website/scripts/check_partner.mjs https://rightdoor.grimp.workers.dev/rightdoor --origin https://example.org
       - uses: actions/upload-artifact@v4
         if: always()
         with:
