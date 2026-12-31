@@ -24,11 +24,16 @@ async function read(url, ttl, env, timeout = 12000) {
       },
       signal: AbortSignal.timeout(timeout),
     });
-    return r.ok ? await r.json() : null;
-  } catch {
-    return null;
+    if (r.ok) return await r.json();
+    failed(url, r.status);
+  } catch (e) {
+    failed(url, e.name);
   }
+  return null;
 }
+// Name the source only. The address can hold a rider's trip.
+const failed = (url, why) =>
+  console.warn("Source failed", new URL(url).hostname, why);
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const point = (s) => {
@@ -201,10 +206,26 @@ const plain = (s) =>
     )
     .replace(/\([^)]*\)/g, "")
     .replace(/[^a-z0-9]/g, "");
+const HOUR = 3600000;
+// Compare a report's dates with the time the rider is at the station. Trains
+// run late, so a closure that starts soon after still counts. A report without
+// dates describes now, and always counts.
+export function closure(periods, from, to, now = Date.now()) {
+  if (!periods) return { when: "during" };
+  const spans = periods.map((p) => ({
+    start: p.start ? Date.parse(p.start) : -Infinity,
+    end: p.end ? Date.parse(p.end) : Infinity,
+  }));
+  const hit = spans.find((p) => p.start <= to + HOUR / 2 && p.end > from);
+  if (hit) return { when: "during", planned: hit.start > now && hit.start };
+  const open = spans.find((p) => p.start <= now && p.end > now);
+  return open ? { when: "before", end: open.end } : null;
+}
 // Live elevator and lift reports, by operator. Add a city here.
 export const operators = [
   {
     name: "MBTA",
+    zone: "America/New_York",
     covers: (s) => s.stopId?.startsWith("us-ma-MBTA_"),
     async load(env) {
       const doc = await read(
@@ -214,14 +235,8 @@ export const operators = [
       );
       return doc?.data
         ?.filter((a) => a.attributes.effect === "ELEVATOR_CLOSURE")
-        .filter((a) =>
-          a.attributes.active_period.some(
-            (p) =>
-              Date.parse(p.start) <= Date.now() &&
-              (!p.end || Date.parse(p.end) > Date.now()),
-          ),
-        )
         .map((a) => ({
+          periods: a.attributes.active_period,
           stops: a.attributes.informed_entity.map((e) => e.stop),
           text: cut(a.attributes.header, 220),
           alternative: cut(a.attributes.description, 420),
@@ -235,16 +250,24 @@ export const operators = [
   },
   {
     name: "Transport for London",
+    // Undated messages about today. Planned work is not listed.
+    todayOnly: true,
     // National Rail stations are not in this feed, so silence proves nothing there.
     covers: (s) =>
       /940GZZ/.test(s.stopId + " " + s.parentId) ||
       (/(underground|dlr) station$/i.test(s.name) && s.lat > 51 && s.lat < 52),
     async load(env) {
-      const doc = await read(
-        "https://api.tfl.gov.uk/Disruptions/Lifts",
-        120,
-        env,
-      );
+      // Without a key, TfL counts every Cloudflare app together and often
+      // answers 429. Try again briefly, and keep a good answer for ten minutes.
+      const url =
+        "https://api.tfl.gov.uk/Disruptions/Lifts" +
+        (env?.TFL_KEY ? "?app_key=" + encodeURIComponent(env.TFL_KEY) : "");
+      let doc = await read(url, 600, env);
+      for (const pause of [400, 900]) {
+        if (doc) break;
+        await new Promise((done) => setTimeout(done, pause));
+        doc = await read(url, 600, env, 5000);
+      }
       return Array.isArray(doc)
         ? doc.map((x) => ({
             station: plain(x.stopPointName),
@@ -378,26 +401,58 @@ export async function inspect(
         // Boston's Green Line is a tram that uses underground stations.
         (l.mode === "TRAM" && parents[mbta(s)])
       )
-        stations.set(s.name, s);
+        stations.set(s.name, {
+          s,
+          from: Math.min(
+            Date.parse(l.startTime),
+            stations.get(s.name)?.from ?? Infinity,
+          ),
+          to: Math.max(
+            Date.parse(l.endTime),
+            stations.get(s.name)?.to ?? -Infinity,
+          ),
+        });
   const silent = [];
-  for (const s of stations.values()) {
+  for (const { s, from, to } of stations.values()) {
     const operator = operators.find((o) => o.covers(s));
     const list = operator && (await reports(operator));
     if (!list) {
       silent.push(s.name);
       continue;
     }
-    const hits = list.filter((r) => operator.match(r, s));
-    for (const r of hits)
-      add(r.blocked ? "blocked" : "warning", r.text, {
+    const date = (ms) => localTime(ms, operator.zone).replace("T", " ");
+    const hits = list
+      .filter((r) => operator.match(r, s))
+      .map((r) => ({ ...r, ...closure(r.periods, from, to) }))
+      .filter((r) => r.when);
+    for (const r of hits) {
+      const extra = {
         station: s.name,
         source: operator.name,
         officialAlternative: r.alternative,
-      });
+      };
+      if (r.when === "before")
+        add(
+          "unknown",
+          `${r.text.replace(/[^.!?…]$/, "$&.")} This is due to end ${date(r.end)}, before the trip. Check that it has.`,
+          extra,
+        );
+      else
+        add(
+          r.blocked ? "blocked" : "warning",
+          r.planned ? `Planned from ${date(r.planned)}: ${r.text}` : r.text,
+          extra,
+        );
+    }
+    const later = operator.todayOnly && from > Date.now() + 3 * HOUR;
     if (!hits.length && !barred.has(s.name))
-      add("clear", "No lift outage reported at " + s.name + ".", {
-        source: operator.name,
-      });
+      add(
+        "clear",
+        later
+          ? `No lift outage reported at ${s.name} right now. ${operator.name} does not list planned closures here, so check again on the day.`
+          : "No lift outage reported at " + s.name + ".",
+        { source: operator.name },
+      );
   }
   if (silent.length)
     add(
@@ -505,7 +560,18 @@ export async function trip(url, env) {
       };
     });
   };
-  const search = async (routed, start, end) => {
+  // Some timetables run out before the date asked for. The router then returns
+  // the nearest trips it has, which can be the night before.
+  let offTime = false;
+  const near = (i) => {
+    const ok =
+      by === "arrive"
+        ? Date.parse(i.endTime) > time - 6 * HOUR
+        : Date.parse(i.startTime) < time + 6 * HOUR;
+    offTime ||= !ok;
+    return ok;
+  };
+  const search = async (routed, start, end, bus = surface) => {
     const doc = await read(
       ROUTER +
         "v5/plan?" +
@@ -519,7 +585,7 @@ export async function trip(url, env) {
           numItineraries: "15",
           maxPreTransitTime: "1200",
           maxPostTransitTime: "1200",
-          ...(surface && { transitModes: "BUS,TRAM" }),
+          ...(bus && { transitModes: "BUS,TRAM" }),
         }),
       60,
       env,
@@ -528,7 +594,9 @@ export async function trip(url, env) {
     );
     return (
       doc?.itineraries &&
-      [...(doc.direct || []), ...doc.itineraries].map((i) => ({ ...i, routed }))
+      [...(doc.direct || []), ...doc.itineraries]
+        .filter(near)
+        .map((i) => ({ ...i, routed }))
     );
   };
   // Mapped changes come first. Search again without them where the map is thin,
@@ -542,7 +610,10 @@ export async function trip(url, env) {
     search(true),
     boston ? loose() : null,
   ]);
-  const wider = more || (mapped?.length > 1 ? [] : await loose());
+  let wider = more || (mapped?.length > 1 ? [] : await loose());
+  // Buses may still be timetabled when trains are not.
+  if (!mapped?.length && !wider.length && offTime && !surface)
+    wider = (await search(true, null, null, true)) || [];
   if (!mapped && !wider?.length)
     return reply({ error: "The trip router is unavailable. Try again." }, 502);
   const late = (i) => by === "arrive" && Date.parse(i.endTime) > time + 60000;
@@ -633,7 +704,7 @@ export async function trip(url, env) {
     shown.push(blocked[0]);
   let reason;
   if (!options.length) {
-    const near = await read(
+    const around = await read(
       ROUTER +
         "v1/map/stops?" +
         new URLSearchParams({
@@ -645,11 +716,13 @@ export async function trip(url, env) {
     );
     reason = avoided
       ? "Every route found uses " + avoid + "."
-      : Array.isArray(near) && !near.length
+      : Array.isArray(around) && !around.length
         ? "No open transit data covers the start of this trip."
-        : surface
-          ? "No wheelchair route by bus or tram fits this time."
-          : "No wheelchair route was found for this time.";
+        : offTime
+          ? "The open timetable has no trip near this time. It may not cover that date yet."
+          : surface
+            ? "No wheelchair route by bus or tram fits this time."
+            : "No wheelchair route was found for this time.";
   }
   return reply({
     zone,
@@ -661,6 +734,10 @@ export async function trip(url, env) {
       vehicles: surface ? "surface" : "any",
     },
     options: shown.map(({ key, ...o }) => o),
+    timetable:
+      offTime && shown.length
+        ? "Some services have no open timetable for this date and are missing here."
+        : undefined,
     reason,
     caution:
       "Clear means no problem was reported. It does not prove a lift is working or a path is usable.",

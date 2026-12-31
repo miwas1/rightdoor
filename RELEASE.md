@@ -1,6 +1,6 @@
 # Live transit release
 
-The production coordinator is rightdoor.grimp.workers.dev. Deployment a965157150a64fcfbafeca6b6d71c585 is the worldwide outing planner and uses the Anthropic Messages API. Roll back to fb9a98a3effe4f8f87cf20aae5b0e189, the same planner without the contact address, or to ecd064b753f043779532125f8f21cd36, the earlier Boston planner. The earlier production version 43f8ead12bca4e909f4fc108effbbb90 required a visitor key. The transit preview and separate simulation Workers have no publisher credential.
+The production coordinator is rightdoor.grimp.workers.dev. Deployment a4b79c97dcf9482595c4e435b5e89c45 is the worldwide outing planner and uses the Anthropic Messages API. Roll back to a965157150a64fcfbafeca6b6d71c585, the same planner before planned lift closures, or to ecd064b753f043779532125f8f21cd36, the earlier Boston planner. The earlier production version 43f8ead12bca4e909f4fc108effbbb90 required a visitor key. The transit preview and separate simulation Workers have no publisher credential.
 
 Run node build-live.mjs and upload dist/live.mjs as a Worker module with compatibility date 2025-09-01. Preserve the encrypted ANTHROPIC_API_KEY binding on rightdoor. Retain all three ratelimit bindings with 60-second windows. VISITOR_LIMIT uses namespace 82736101 and 40 requests per IP. SITE_LIMIT uses namespace 82736102 and 120 requests total per Cloudflare location. TRIP_LIMIT uses namespace 82736103 and 40 trip searches per IP. These limits are approximate. Set a workspace spending limit with Anthropic for cost control. Requests require the same origin, a supported model, the transit tool and no client authorization. Errors are sanitized. The Worker rejects redirects and never sends the server key to the browser.
 
@@ -8,7 +8,7 @@ To deploy, run `node build-live.mjs` and then `npx wrangler deploy -c wrangler.l
 
 The outing planner adds the TRIP_LIMIT binding, 40 searches a minute per visitor. An outing takes about six to twelve model calls, so VISITOR_LIMIT is 40 a minute and SITE_LIMIT 120. Both were lower before and the change raises the most this site can spend. Set a spending limit with Anthropic.
 
-Transitous is free for open-source, non-commercial use. It asks each app to send a contact in its User-Agent and to get in touch before exceeding about 720 trip searches a day. APP_CONTACT in wrangler.live.json holds the public site address, as the entrant approved. Only the route service receives it. Other sources get a generic name. Search results are cached for a minute, places for a day.
+Transitous is free for open-source, non-commercial use. It asks each app to send a contact in its User-Agent and to get in touch before exceeding about 720 trip searches a day. APP_CONTACT in wrangler.live.json holds the public site address, as the entrant approved. Only the route service receives it. Other sources get a generic name. TfL often answers 429 to Cloudflare apps without a key. The Worker retries and keeps a good answer for ten minutes. A free TfL key set with `npx wrangler secret put TFL_KEY -c wrangler.live.json` gives RightDoor its own allowance. The Worker logs the name and status of any source that fails, never the trip. Search results are cached for a minute, places for a day.
 
 Run `node tests/hosted.cjs` for two paid outings with real Claude. It accepts another origin as its argument.
 

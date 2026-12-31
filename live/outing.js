@@ -114,7 +114,12 @@ function card(parent, entry) {
   add(
     el,
     "small",
-    `Times are local (${trip.zone}). Checked ${trip.localNow.slice(11)}.`,
+    [
+      `Times are local (${trip.zone}). Checked ${trip.localNow.slice(11)}.`,
+      trip.timetable,
+    ]
+      .filter(Boolean)
+      .join(" "),
   );
 }
 let shown = [],

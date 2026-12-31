@@ -5,23 +5,23 @@ Page check: opening the page, with no key.
 Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
 Page check:   model request 1 from rightdoor_guide (5 tools); the check's script answered: call website_find_place {"name":"Stage 1 check"}.
 Page check:   model request 2 from rightdoor_guide (5 tools); the check's script answered: its final text.
-Page check: turn A ended: the page finished.
+Page check: turn A ended: the page showed the answer.
 Page check: turn B sent: "Please go ahead and finish the task now." Waiting for the page (up to 2 minutes).
 Page check:   model request 3 from rightdoor_guide (5 tools); the check's script answered: call website_find_place {"name":"Stage 1 check"}.
 Page check:   model request 4 from rightdoor_guide (5 tools); the check's script answered: call website_show_outing {"title":"Stage 1 check","options":["Stage 1 chec"]}.
 Page check:   model request 5 from rightdoor_guide (5 tools); the check's script answered: call website_plan_trip {"from":"Stage 1 check","to":"Stage 1 check"}.
 Page check:   model request 6 from rightdoor_guide (5 tools); the check's script answered: its final text.
-Page check: turn B ended: the page showed the answer.
+Page check: turn B ended: the page finished.
 Page check: turn C sent: "Please ask your partner site for help." Waiting for the page (up to 2 minutes).
 Page check:   model request 7 from rightdoor_guide (5 tools); the check's script answered: call stepfree {"request":"Please ask your partner site for help."}.
 Page check:   the page asked "🔗 Contact stepfree on your behalf? rightdoor-stepfree.grimp.workers.dev · est. ~170 tokens “Please ask your partner sit…".
-Page check:   model request 8 from rightdoor_guide (5 tools); the check's script answered: its final text.
 Page check:   the check answered No to "🔗 Contact stepfree on your behalf? righ…" (pressed "Decline").
-Page check: turn C ended: the page finished.
+Page check:   model request 8 from rightdoor_guide (5 tools); the check's script answered: its final text.
+Page check: turn C ended: the page showed the answer.
 Page check: the real request, visit 1 of up to 3.
 Page check: the real request's message sent: "Hello. Please reply in one short sentence." Waiting for the page (up to 2 minutes).
 Page check: the real request's turn ended: the page showed the answer.
-Page check:   sent to rightdoor.grimp.workers.dev, model claude-sonnet-4-6; it answered 200 with a model reply: "Hello! I'm RightDoor — tell me where you'd like to go and I'll plan an accessible transit trip for you."
+Page check:   sent to rightdoor.grimp.workers.dev, model claude-sonnet-4-6; it answered 200 with a model reply: "Hello! I'm RightDoor — tell me where you're heading and I'll plan you an accessible transit route."
 Conformance check, published files: https://rightdoor.grimp.workers.dev/
 Read: https://rightdoor.grimp.workers.dev/agent-manifest.json (200)
 Read: https://rightdoor.grimp.workers.dev/links.json (200)

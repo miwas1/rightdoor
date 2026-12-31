@@ -5,6 +5,7 @@ import {
   localTime,
   access,
   inspect,
+  closure,
   operators,
   trip,
   places,
@@ -314,4 +315,168 @@ test("Only the route service receives the contact address", async (t) => {
   assert(others["api-v3.mbta.com"] && others["api.tfl.gov.uk"]);
   for (const agent of Object.values(others))
     assert.doesNotMatch(agent, /example/);
+});
+test("Lift closures count when the rider is there, not when they ask", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-12-31T15:00Z"),
+  });
+  const from = Date.parse("2027-01-01T15:00Z"),
+    to = Date.parse("2027-01-01T15:05Z");
+  const when = (...periods) =>
+    closure(
+      periods.map(([start, end]) => ({ start, end: end || null })),
+      from,
+      to,
+    )?.when;
+  assert.equal(when(["2026-12-20T00:00Z"]), "during");
+  assert.equal(when(["2027-01-01T06:00Z", "2027-01-03T00:00Z"]), "during");
+  // A late train would meet this one.
+  assert.equal(when(["2027-01-01T15:20Z"]), "during");
+  assert.equal(when(["2027-01-01T18:00Z"]), undefined);
+  assert.equal(when(["2027-01-01T06:00Z", "2027-01-01T12:00Z"]), undefined);
+  assert.equal(when(["2026-12-20T00:00Z", "2027-01-01T04:00Z"]), "before");
+  // Nightly work, given as several periods.
+  assert.equal(
+    when(
+      ["2026-12-30T04:00Z", "2026-12-30T09:00Z"],
+      ["2027-01-01T14:00Z", "2027-01-01T17:00Z"],
+    ),
+    "during",
+  );
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      data: [
+        ["North Station out", "70026", "2027-01-01T11:00Z", null],
+        ["State out", "70023", "2026-12-20T00:00Z", "2027-01-01T04:00Z"],
+        ["Haymarket out", "70024", "2027-02-01T00:00Z", null],
+      ].map(([header, id, start, end]) => ({
+        attributes: {
+          effect: "ELEVATOR_CLOSURE",
+          header,
+          informed_entity: [{ stop: id }],
+          active_period: [{ start, end }],
+        },
+      })),
+    }),
+  );
+  const checks = await inspect(
+    [
+      ride(
+        stop("North Station", "70026"),
+        stop("State", "70023"),
+        "15:00",
+        "15:05",
+      ),
+      ride(
+        stop("State", "70023"),
+        stop("Haymarket", "70024"),
+        "15:10",
+        "15:15",
+      ),
+    ],
+    (o) => o.load({}),
+  );
+  assert.deepEqual(
+    found(checks, "warning").map((c) => c.text),
+    ["Planned from 2027-01-01 06:00: North Station out"],
+  );
+  assert(
+    found(checks, "unknown").some((c) =>
+      /^State out\. This is due to end 2026-12-31 23:00/.test(c.text),
+    ),
+  );
+  assert.deepEqual(
+    found(checks, "clear").map((c) => c.text),
+    ["No lift outage reported at Haymarket."],
+  );
+});
+test("London lists no planned closures, so a later trip says so", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-12-31T15:00Z"),
+  });
+  const bank = { name: "Bank Underground Station", stopId: "x_940GZZLUBNK" };
+  const text = async (start, end) =>
+    found(await inspect([ride(bank, bank, start, end)], none), "clear")[0].text;
+  assert.match(
+    await text("10:00", "10:10"),
+    /right now.*check again on the day/,
+  );
+  t.mock.timers.setTime(Date.parse("2027-01-01T09:30Z"));
+  assert.doesNotMatch(await text("10:00", "10:10"), /right now/);
+});
+test("A busy London feed is tried again, then reported as missing", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  let calls = 0,
+    good = 2;
+  t.mock.method(globalThis, "fetch", async () =>
+    ++calls < good
+      ? new Response("", { status: 429 })
+      : Response.json([{ stopPointName: "Bank Station", message: "Lift out" }]),
+  );
+  assert.equal((await tfl.load({})).length, 1);
+  assert.equal(calls, 2);
+  calls = 0;
+  good = 9;
+  assert.equal(await tfl.load({}), null);
+  assert.equal(calls, 3);
+});
+test("Trips from the wrong night are dropped, and buses are tried instead", async (t) => {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2026-12-31T21:00Z"),
+  });
+  const journey = (mode, start, end) => ({
+    startTime: start,
+    endTime: end,
+    duration: 1800,
+    legs: [
+      {
+        mode,
+        displayName: mode,
+        from: { name: "A", stopId: "x_1" },
+        to: { name: "B", stopId: "x_2" },
+        startTime: start,
+        endTime: end,
+      },
+    ],
+  });
+  let bus = [journey("BUS", "2027-01-01T13:00:00Z", "2027-01-01T13:30:00Z")];
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(
+      url.includes("transitModes")
+        ? { itineraries: bus }
+        : url.includes("/plan")
+          ? {
+              itineraries: [
+                journey(
+                  "SUBWAY",
+                  "2026-12-31T23:10:00Z",
+                  "2026-12-31T23:46:00Z",
+                ),
+              ],
+            }
+          : [{ stopId: "x_1" }],
+    ),
+  );
+  const search = async () =>
+    (
+      await trip(
+        new URL(
+          "https://x/?from=51.53,-0.12&to=51.50,-0.02&time=2027-01-01T14:00&by=arrive",
+        ),
+        {},
+      )
+    ).json();
+  const found = await search();
+  assert.deepEqual(
+    found.options.map((o) => o.leave),
+    ["2027-01-01T13:00"],
+  );
+  assert.match(found.timetable, /missing here/);
+  bus = [];
+  const none = await search();
+  assert.equal(none.options.length, 0);
+  assert.match(none.reason, /no trip near this time/);
 });
