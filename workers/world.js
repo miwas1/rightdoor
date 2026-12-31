@@ -12,9 +12,10 @@ async function read(url, ttl, env, timeout = 12000) {
   try {
     const r = await fetch(url, {
       headers: {
-        // Set APP_CONTACT to a site address or mailbox. The router asks for one.
+        // The router asks each app for a contact. Only it receives APP_CONTACT.
         "User-Agent":
-          env?.APP_CONTACT || "accessible-outing-planner/2.0 (open source)",
+          (url.toString().startsWith(ROUTER) && env?.APP_CONTACT) ||
+          "accessible-outing-planner/2.0 (open source)",
         Accept: "application/json",
       },
       cf: {

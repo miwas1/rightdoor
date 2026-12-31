@@ -6,6 +6,9 @@
   "no_bundle": true,
   "workers_dev": true,
   "preview_urls": false,
+  "vars": {
+    "APP_CONTACT": "RightDoor/2.0 (+https://rightdoor.grimp.workers.dev)"
+  },
   "ratelimits": [
     {
       "name": "VISITOR_LIMIT",

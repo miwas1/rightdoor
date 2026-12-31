@@ -300,3 +300,18 @@ test("A landmark beats a street with the same name in the next city", async (t) 
   assert.equal(list[0].sameNameIn, "Boston");
   assert(!list.some((x) => x.area === "Tulsa"));
 });
+test("Only the route service receives the contact address", async (t) => {
+  const seen = {};
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    seen[new URL(url).hostname] = options.headers["User-Agent"];
+    return Response.json([]);
+  });
+  const env = { APP_CONTACT: "Example/1 (+https://example.org)" };
+  await places(new URL("https://x/?q=Harvard"), env);
+  for (const operator of operators) await operator.load(env);
+  const { "api.transitous.org": router, ...others } = seen;
+  assert.equal(router, env.APP_CONTACT);
+  assert(others["api-v3.mbta.com"] && others["api.tfl.gov.uk"]);
+  for (const agent of Object.values(others))
+    assert.doesNotMatch(agent, /example/);
+});
