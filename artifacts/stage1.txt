@@ -21,7 +21,7 @@ Page check: turn C ended: the page showed the answer.
 Page check: the real request, visit 1 of up to 3.
 Page check: the real request's message sent: "Hello. Please reply in one short sentence." Waiting for the page (up to 2 minutes).
 Page check: the real request's turn ended: the page showed the answer.
-Page check:   sent to rightdoor.grimp.workers.dev, model claude-sonnet-4-6; it answered 200 with a model reply: "Hello! I'm RightDoor — tell me where you're heading and I'll plan your accessible transit trip!"
+Page check:   sent to rightdoor.grimp.workers.dev, model claude-sonnet-4-6; it answered 200 with a model reply: "Hello! I'm RightDoor — tell me where you'd like to go and I'll plan you an accessible transit route."
 Conformance check, published files: https://rightdoor.grimp.workers.dev/
 Read: https://rightdoor.grimp.workers.dev/agent-manifest.json (200)
 Read: https://rightdoor.grimp.workers.dev/links.json (200)
@@ -74,10 +74,10 @@ PASS    F1 files.secrets: No API key in the public files (§4)
 PASS    R1 runtime.reference: How the reference runtime would run the network (not a spec rule)
           The reference runtime loads it and starts at the front agent.
 
-Page check: https://rightdoor.grimp.workers.dev/ (Chrome/161.0.8219.4, the reference layout)
+Page check: https://rightdoor.grimp.workers.dev/ (Chrome/161.0.8219.4, the generic search)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
           The page made 8 model requests for rightdoor.grimp.workers.dev with the instructions of rightdoor_guide, and it ran the tool the check asked for. The check's script stood in for the model.
-          INFO: The check drove the page with the reference runtime's layout.
+          INFO: The check drove the page with its generic search.
           INFO: The site pays for its model (publisher_funded), so the check typed no key.
 PASS    P2 page.model: A real model accepts the page's request (§3, §6)
           https://rightdoor.grimp.workers.dev answered 200 to the page's request, sent unchanged, since the site runs its own router.

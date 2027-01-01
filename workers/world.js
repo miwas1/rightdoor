@@ -201,6 +201,9 @@ export async function places(url, env) {
     }
   }
   return reply({
+    days: list.length
+      ? calendar(Date.now(), tzlookup(...list[0].at))
+      : undefined,
     places: list.map(({ at, name, area, osm, kind }) => {
       const twin = list.find(
         (y) => y.at !== at && plain(y.name) === plain(name) && km(y.at, at) > 1,
@@ -218,6 +221,18 @@ export async function places(url, env) {
     }),
   });
 }
+// Models get weekday sums wrong. Give them a list to read from.
+export function calendar(ms, zone, count = 14) {
+  const today = Date.parse(localTime(ms, zone).slice(0, 10) + "T12:00Z");
+  return Array.from({ length: count }, (_, n) => dayName(today + n * 86400000));
+}
+const dayName = (ms) =>
+  new Date(ms).toLocaleDateString("en-GB", {
+    weekday: "long",
+    timeZone: "UTC",
+  }) +
+  " " +
+  new Date(ms).toISOString().slice(0, 10);
 const RAIL = /SUBWAY|SUBURBAN|RAIL|METRO|HIGHSPEED|LONG_DISTANCE|FUNICULAR/;
 const plain = (s) =>
   (s || "")
@@ -798,6 +813,7 @@ export async function trip(url, env) {
     request: {
       by,
       time: localTime(time, zone),
+      day: dayName(Date.parse(localTime(time, zone).slice(0, 10) + "T12:00Z")),
       avoid,
       vehicles: surface ? "surface" : "any",
     },

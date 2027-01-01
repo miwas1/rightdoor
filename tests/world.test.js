@@ -6,6 +6,7 @@ import {
   access,
   inspect,
   closure,
+  calendar,
   operators,
   trip,
   places,
@@ -767,4 +768,21 @@ test("A station named without a comma is still found", async (t) => {
   asked.length = 0;
   assert.deepEqual(await names("South Station Boston"), ["South Station 42"]);
   assert.equal(asked.length, 1);
+});
+test("Agents get weekdays from a list in the place's own time", () => {
+  const late = Date.parse("2027-01-02T04:30Z");
+  assert.deepEqual(calendar(late, "America/Chicago", 3), [
+    "Friday 2027-01-01",
+    "Saturday 2027-01-02",
+    "Sunday 2027-01-03",
+  ]);
+  assert.equal(calendar(late, "Africa/Lagos")[0], "Saturday 2027-01-02");
+  // The clocks change on 14 March. No day is skipped or repeated.
+  const spring = calendar(
+    Date.parse("2027-03-13T12:00Z"),
+    "America/New_York",
+    4,
+  );
+  assert.equal(new Set(spring).size, 4);
+  assert.equal(spring[1], "Sunday 2027-03-14");
 });
