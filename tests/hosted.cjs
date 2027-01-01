@@ -5,6 +5,7 @@ const outings = [
   {
     ask: "I use a wheelchair. North Station to South Station in Boston by 2 pm tomorrow. Avoid Chinatown station. Home by 6 pm.",
     trips: 2,
+    homeBy: "18:00",
     answer: /South Station/,
   },
   {
@@ -19,7 +20,7 @@ const outings = [
   });
   try {
     await Promise.all(
-      outings.map(async ({ ask, trips, answer }) => {
+      outings.map(async ({ ask, trips, answer, homeBy }) => {
         const p = await (await b.newContext()).newPage();
         const steps = [];
         p.on("response", async (r) => {
@@ -42,6 +43,13 @@ const outings = [
         expect(steps.every((s) => s.startsWith("200"))).toBe(true);
         expect(said).toMatch(answer);
         await expect(p.locator(".trip")).toHaveCount(trips);
+        if (!homeBy) return;
+        // Home by 6 means being home at 18:00, whatever the model planned.
+        const home = await p.locator(".home").innerText();
+        console.log(home + "\n");
+        expect(home).toContain("by " + homeBy);
+        const [, arrive] = /home at (\d\d:\d\d)/.exec(home);
+        expect(arrive <= homeBy).toBe(true);
       }),
     );
   } finally {
