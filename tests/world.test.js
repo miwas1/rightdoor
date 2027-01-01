@@ -899,3 +899,36 @@ test("Blocked late trips home are named and earlier and bus trips are searched",
   assert(asked.some((p) => p.get("transitModes") === "BUS,TRAM"));
   assert(asked.some((p) => p.get("time") < "2027-01-08T17:00"));
 });
+test("Several stations can be avoided, and every checked departure is listed", async (t) => {
+  timetable(t, (i, n) => {
+    i.legs[0].from = { name: ["Museum", "Market Station", "Dock"][n % 3] };
+    return i;
+  });
+  const ask = async (more) => {
+    const r = await trip(
+      new URL(
+        "https://x/?" +
+          new URLSearchParams({
+            from: "51.50,-0.10",
+            to: "51.53,-0.12",
+            by: "arrive",
+            time: "2027-01-08T17:00",
+            ...more,
+          }),
+      ),
+      {},
+    );
+    return r.json();
+  };
+  const all = await ask();
+  assert.equal(all.known.length, 6);
+  assert(all.options.length < 6);
+  assert.deepEqual(all.known[0].rides, ["24|16:40"]);
+  const some = await ask({ avoid: "Market|Dock| Station " });
+  assert.deepEqual(
+    some.known.map((d) => d.leave.slice(11)),
+    ["16:20", "15:50"],
+  );
+  const none = await ask({ avoid: "Market|Dock|Museum" });
+  assert.match(none.reason, /uses Market or Dock or Museum/);
+});

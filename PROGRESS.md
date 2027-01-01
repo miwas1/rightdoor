@@ -4,7 +4,15 @@
 
 The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is funded by RightDoor. Read RELEASE.md before deploying to retain the encrypted secret and rate limits. Final submission and entrant video remain open.
 
-## Active work · Will I get home?
+## Active work · Disruption recovery
+
+Branch recovery, built on return-check. Neither is pushed or deployed. live/recover.js holds the rules. live/outing.js holds the panel, the choice of a trip and the replay. /api/trip and /api/return now list every departure they checked, so a recheck can tell a trip that has gone from one that ranks lower. A rider must choose one trip each way before RightDoor watches it. A trip that has started is not rechecked.
+
+Verified on a local copy of the Worker: 184 unit tests, tests/live.cjs, tests/return.cjs and tests/recover.cjs. A replayed fault at State station found real alternatives both ways on live Boston data, within 14:00 and 18:00. **Real Claude has not run on this build.** If both directions break, each is replaced separately and no alternative may overlap the other.
+
+Next action: the same approval as below. Deploying recovery also ships return-check.
+
+## Earlier on this branch · Will I get home?
 
 Branch return-check, built and not deployed. Production still runs 129913db. /api/return and the check_return action work back from the time to be home. live/home.js holds the rules. live/outing-data.js reads the deadline from the rider's own words and corrects a trip home planned as leaving at that time. The planner also dropped the latest departures when given a deadline, because the router lists early trips first. That is fixed for all arrive-by trips.
 
@@ -131,3 +139,4 @@ gh run list --limit 3
 | 2026-12-31 | outing-agent · preview | Real Claude exposed a trip to Boylston, which is not accessible. Added MBTA boarding records, several departures per route, the least street travel option, landmark over street matching and stricter wording. The access advisor ran in real use when no option met the rider's limit. | Approval to go live |
 | 2026-12-31 | main · outing release | Deployed 7c9fe5485a074848beef3dce47245984, then fb9a98a3effe4f8f87cf20aae5b0e189. On the first, Claude skipped StepFree in two of four direct requests and once said Framingham was not covered. The tool now states its coverage. Ten of ten preview requests and the production consent check then reached StepFree. | Entrant video, gallery and Devpost submission |
 | 2027-01-01 | return-check · local | “Will I get home?” built with a deterministic deadline, a panel, a form field and a shared bridge action. Found and fixed missing late departures. 176 unit tests and both browser suites passed locally. | Approval to deploy, then real Claude checks |
+| 2027-01-01 | recovery · local | Disruption recovery with a before and after table, kept legs, rider approval, agent proposals and a labelled replay. 184 unit tests and three browser suites passed locally. | Approval to deploy, then real Claude checks |

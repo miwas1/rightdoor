@@ -50,6 +50,13 @@ export async function findPlace({ name, near }) {
   for (const p of data.places || []) places.set(p.id, p);
   return data;
 }
+// Lists that the page needs and a model does not. They survive on the object but
+// are left out of what agents read.
+function hide(trip, lists) {
+  for (const [name, value] of Object.entries(lists))
+    Object.defineProperty(trip, name, { value });
+  return trip;
+}
 // Give each option a short id and remember what it belongs to.
 function keep(trip, request) {
   const known = (id) => places.get(id) || { name: "Selected place" };
@@ -79,8 +86,10 @@ export async function planTrip(request) {
     };
   const leg = { from, to, at: by === "arrive" ? time : undefined };
   if (!back) outward.push(leg);
-  const trip = await get("/api/trip", request);
-  if (trip.error) return trip;
+  const found = await get("/api/trip", request);
+  if (found.error) return found;
+  const { known, partial, ...trip } = found;
+  hide(trip, { known, partial });
   leg.at ||= trip.options.find((o) => o.status !== "blocked")?.arrive;
   return keep(trip, request);
 }
@@ -94,19 +103,17 @@ export async function checkReturn(input) {
   const params = { from, to, homeBy, after, avoid, vehicles };
   const found = await get("/api/return", params);
   if (found.error) return found;
-  const { check, ...trip } = found;
-  // The list of departures stays on the page. Agents get the finding.
-  Object.defineProperty(trip, "check", { value: check });
+  const { check, known, partial, ...trip } = found;
+  hide(trip, { check, known, partial });
   keep(trip, { from, to, home_by: homeBy, after, avoid, vehicles, home: true });
   const { verdict, title, reasons, facts } = judgeHome(
     check,
     trip.options[0],
     after,
   );
-  return Object.defineProperty(
+  return hide(
     { ...trip, wayHome: { verdict, title, reasons, ...facts } },
-    "check",
-    { value: check },
+    { check, known, partial },
   );
 }
 // The finding for the trips on show, whichever trip home was chosen.
@@ -133,6 +140,40 @@ export function wayHome(entries) {
   };
 }
 export const option = (id) => options.get(id);
+// The time now where a trip runs, in the planner's own format.
+export const nowIn = (zone) =>
+  new Date()
+    .toLocaleString("sv-SE", { timeZone: zone })
+    .slice(0, 16)
+    .replace(" ", "T");
+// Ask again for a trip that is already on show.
+export function again(entry, more) {
+  const request = { ...(entry.homeRequest || entry.request), ...more };
+  const now = nowIn(entry.trip.zone);
+  if (request.by !== "arrive" && request.time < now) request.time = now;
+  return entry.homeRequest || request.home
+    ? checkReturn(request)
+    : planTrip(request);
+}
+// Look for another way, one search at a time to spare the free route service.
+// The rider's own limits go into every search.
+export async function findAnother(entry, { station, seed = [], ok }) {
+  const base = entry.homeRequest || entry.request;
+  const avoid = [base.avoid, station].filter(Boolean).join("|") || undefined;
+  let found = seed.filter(ok),
+    failed = false;
+  const tries = [
+    station && { avoid },
+    base.vehicles !== "surface" && { avoid, vehicles: "surface" },
+  ].filter(Boolean);
+  for (const more of tries) {
+    if (found.length) break;
+    const trip = await again(entry, more);
+    if (trip.error) failed = true;
+    else found = trip.options.map((o) => option(o.id)).filter(ok);
+  }
+  return { found, failed };
+}
 export async function showOuting({ title, options: ids }) {
   const entries = ids.map((id) => options.get(id.toUpperCase()));
   if (!entries.length || entries.some((e) => !e))
@@ -168,7 +209,12 @@ export async function showOuting({ title, options: ids }) {
     }
   }
   const home = wayHome(entries);
-  show(title, entries, home);
+  // While a problem waits for the rider's answer, new trips are only proposed.
+  if (show(title, entries, home) === "proposed")
+    return {
+      proposed: true,
+      note: "The page shows this beside the current plan and asks the rider. Nothing has changed yet. Say that they can accept it or keep their plan.",
+    };
   return {
     shown: entries.length,
     wayHome: home

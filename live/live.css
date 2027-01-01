@@ -381,3 +381,75 @@
   font-size: 20px;
   line-height: 1.3;
 }
+.recover {
+  margin-bottom: 22px;
+  border-left: 8px solid #a3341f;
+}
+.replaying {
+  margin-bottom: 22px;
+  border: 3px dashed #77320e;
+  background: #fff0da;
+  color: #5a260b;
+}
+.replaying button {
+  display: block;
+  margin-top: 12px;
+}
+.recover ul {
+  padding-left: 20px;
+}
+.recover ul small {
+  display: block;
+  margin-top: 4px;
+}
+.recover table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+.recover caption {
+  text-align: left;
+  color: #45566a;
+  margin-bottom: 8px;
+}
+.recover :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word;
+}
+.recover tbody th {
+  font-weight: 450;
+}
+.recover .diff td:last-child {
+  font-weight: 700;
+}
+.recover summary,
+.replay summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+#outing button {
+  min-height: 48px;
+}
+#outing h2:focus {
+  outline: none;
+}
+.replay {
+  margin-top: 22px;
+}
+.replay select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 6px 0 14px;
+  font: inherit;
+}

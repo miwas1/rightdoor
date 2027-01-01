@@ -50,6 +50,7 @@ jobs:
         run: |
           node tests/live.cjs
           node tests/return.cjs
+          node tests/recover.cjs
       - name: Staging simulation regression, recovery and isolation
         if: github.ref == 'refs/heads/main'
         env:

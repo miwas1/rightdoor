@@ -43,20 +43,25 @@ const common = { zone: "Europe/London", localNow: day + "09:00" };
         },
       });
     });
-    await page.route("**/api/trip?*", (r) =>
-      r.fulfill({
-        json: {
-          ...common,
-          options: [
-            r.request().url().includes("by=arrive")
-              ? trip("13:10", "13:45")
-              : leave === "18:00"
-                ? trip("18:00", "18:30")
-                : trip("17:05", "17:35"),
-          ],
-        },
-      }),
-    );
+    const listed = (options) =>
+      options.map((o) => ({
+        leave: o.leave,
+        arrive: o.arrive,
+        rides: ["24|" + o.leave.slice(11)],
+        problems: o.checks.filter((c) => c.status !== "clear"),
+      }));
+    await page.route("**/api/trip?*", (r) => {
+      const options = [
+        r.request().url().includes("by=arrive")
+          ? trip("13:10", "13:45")
+          : leave === "18:00"
+            ? trip("18:00", "18:30")
+            : trip("17:05", "17:35"),
+      ];
+      return r.fulfill({
+        json: { ...common, options, known: listed(options) },
+      });
+    });
     await page.route("**/api/return?*", (r) => {
       const q = new URL(r.request().url()).searchParams;
       returns.push(q);
@@ -72,11 +77,14 @@ const common = { zone: "Europe/London", localNow: day + "09:00" };
         route: 0,
         rides: ["24|" + o.leave.slice(11)],
       }));
+      // The server lists every departure it checked, not only the best ones.
+      const known = listed([...options, trip("17:05", "17:35", status)]);
       if (moved) options[0].legs[0].ride = options[1].legs[0].ride = "36";
       return r.fulfill({
         json: {
           ...common,
           options,
+          known,
           check: {
             homeBy: q.get("homeBy"),
             given: true,
@@ -172,9 +180,13 @@ const common = { zone: "Europe/London", localNow: day + "09:00" };
     moved = false;
     broken = true;
     await page.clock.runFor(301000);
-    await expect(page.locator("#notice")).toContainText("Something changed");
+    await expect(page.locator("#notice")).toContainText(
+      "Your way home needs attention",
+    );
     await expect(panel).toContainText("Your way home is at risk");
-    await expect(page.locator("#notice button")).toHaveText("Find another way");
+    await expect(page.locator(".recover")).toContainText(
+      "Your way there is not affected",
+    );
     expect(errors).toEqual([]);
   };
   try {

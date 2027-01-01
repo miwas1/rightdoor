@@ -8,8 +8,25 @@ import {
   onShow,
   heard,
   wayHome,
+  again,
+  findAnother,
+  nowIn,
 } from "./outing-data.js";
-import { spell, vehicles } from "./home.js";
+import { spell } from "./home.js";
+import {
+  close,
+  compare,
+  easiest,
+  fits,
+  limit,
+  meets,
+  newProblems,
+  pretend,
+  sameTrip,
+  stops,
+  uses,
+  withProblems,
+} from "./recover.js";
 const $ = (id) => document.getElementById(id);
 function add(parent, tag, text, className) {
   const el = document.createElement(tag);
@@ -21,6 +38,7 @@ function add(parent, tag, text, className) {
 // The box and the examples start a new outing, with its own deadline.
 const start = (text) => {
   heard(text, { fresh: true });
+  recovery = replay = null;
   ask(text);
 };
 const examples = [
@@ -135,6 +153,7 @@ function card(parent, entry, heading) {
       .filter(Boolean)
       .join(" "),
   );
+  return el;
 }
 const clock = (t) =>
   new Date(t + "Z").toLocaleString("en-GB", {
@@ -196,16 +215,73 @@ function homePanel(parent, h) {
 let shown = [],
   home = null,
   title = "",
-  timer;
+  timer,
+  busy = false,
+  recovery = null, // Problems waiting for the rider's answer.
+  replay = null; // A pretend fault, and the real plan to go back to.
+const say = (text) => ($("notice").textContent = text);
+const isBack = (e) => !!(e.request.home || e.homeRequest);
+const sameEnds = (a, b) =>
+  a.from.name === b.from.name && a.to.name === b.to.name;
+// A plan has one trip each way. Before that, the page only lists options.
+const isPlan = () =>
+  shown.length > 0 &&
+  shown.every((e, i) => !shown.some((x, j) => j < i && sameEnds(e, x)));
+const leg = (e) =>
+  isBack(e) ? "way home" : shown.some(isBack) ? "way there" : "trip";
+const limits = (e) =>
+  e.homeRequest ? { ...e.homeRequest, home: true } : e.request;
+const button = (parent, text, onclick, className) => {
+  const b = add(parent, "button", text, className);
+  b.type = "button";
+  b.onclick = onclick;
+  return b;
+};
+// Redrawing removes the button that was pressed, so move focus to the plan.
+function settle(text) {
+  draw();
+  say(text);
+  $("outing").querySelector("h2")?.focus();
+}
+function choose(entry) {
+  shown = shown.filter((e) => e === entry || !sameEnds(e, entry));
+  home = wayHome(shown) || home;
+  title = shown.some(isBack) ? "Your outing" : "Your trip";
+  settle(`You chose the ${entry.option.leave.slice(11)} trip.`);
+}
 function draw() {
   const out = $("outing");
   out.replaceChildren();
   if (!shown.length) return;
-  add(out, "h2", title);
-  if (home) homePanel(out, home);
+  add(out, "h2", title).tabIndex = -1;
+  if (replay) {
+    const el = add(out, "div", undefined, "box replaying");
+    add(el, "strong", "Replay. This fault is not real. ");
+    el.append(
+      `RightDoor is pretending that step-free access at ${replay.station} is out. The alternatives are real searches.`,
+    );
+    button(el, "Stop the replay", stopReplay);
+  }
+  if (recovery) for (const item of recovery) problemPanel(out, item);
+  // A replay cannot change the operator's reports, so say what it would mean.
+  const hurt = replay && shown.find((e) => isBack(e) && failed(e));
+  if (home)
+    homePanel(
+      out,
+      hurt
+        ? {
+            ...home,
+            verdict: "risk",
+            title: "Your way home is at risk",
+            reasons: [pretend(replay.station).text],
+            facts: {},
+          }
+        : home,
+    );
   // With a way home to judge, keep the two directions apart.
-  const back = shown.filter((e) => home && (e.home || e.request.home));
+  const back = shown.filter((e) => home && isBack(e));
   const there = shown.filter((e) => !back.includes(e));
+  const plan = isPlan();
   for (const [name, list] of [
     ["Way there", there],
     ["Way home", back],
@@ -213,8 +289,26 @@ function draw() {
     if (!list.length) continue;
     if (back.length) add(out, "h3", name, "way");
     const grid = add(out, "div", undefined, "trips");
-    for (const entry of list) card(grid, entry, back.length ? "h4" : "h3");
+    for (const entry of list) {
+      const el = card(grid, entry, back.length ? "h4" : "h3");
+      if (!plan && list.length > 1 && entry.option.status !== "blocked")
+        button(el, "Choose this trip", () => choose(entry)).setAttribute(
+          "aria-label",
+          `Choose this trip, leaving at ${entry.option.leave.slice(11)}`,
+        );
+    }
   }
+  if (!plan)
+    return add(
+      out,
+      "p",
+      "Choose a trip and RightDoor can watch it. If something breaks, it looks for another way.",
+    );
+  if (!replay && !recovery) tools(out);
+}
+const failed = (e) =>
+  e.option.checks.some((c) => c.text === pretend(replay?.station).text);
+function tools(out) {
   const label = add(out, "label", undefined, "tick");
   const watch = add(label, "input");
   watch.type = "checkbox";
@@ -227,81 +321,282 @@ function draw() {
     clearInterval(timer);
     timer = watch.checked ? setInterval(recheck, 300000) : 0;
   };
-}
-const line = (o) => o.legs.map((l) => l.ride && l.ride + l.from + l.to).join();
-const rides = (d) => vehicles(d).join();
-const worse = ["good", "tight", "risk", "none"];
-const timing = ({ request: r, option: o }) =>
-  r.home
-    ? r.home_by
-      ? `to be home by ${r.home_by.slice(11)} on ${r.home_by.slice(0, 10)}`
-      : `leaving at ${o.leave}`
-    : `${r.by === "arrive" ? "arriving by" : "leaving at"} ${r.time || "now"}`;
-// Ask the same question again and compare. A change becomes an offer to replan,
-// which the rider sends. Nothing is sent to the model on its own.
-export async function recheck() {
-  if (document.hidden) return;
-  for (const [i, entry] of shown.entries()) {
-    const back = entry.request.home;
-    const fresh = await (back ? checkReturn : planTrip)(entry.request);
-    if (fresh.error) {
-      $("notice").textContent = "Could not check again. " + fresh.error;
-      return;
-    }
-    const same = fresh.options.find((o) => line(o) === line(entry.option));
-    const known = new Set(entry.option.checks.map((c) => c.text));
-    // Another trip home may now be the better one. This one still counts while
-    // it is among the suitable departures.
-    const listed =
-      back &&
-      !same &&
-      fresh.check.pool.some((d) => rides(d) === rides(entry.option));
-    const news = listed
-      ? []
-      : same
-        ? same.checks
-            .filter(
-              (c) =>
-                ["blocked", "warning"].includes(c.status) && !known.has(c.text),
-            )
-            .map((c) => c.text)
-        : ["The planner no longer offers this trip."];
-    const before = home?.verdict;
-    const { home: judged, homeRequest } = entry;
-    if (same) shown[i] = { ...option(same.id), home: judged, homeRequest };
-    if (listed) shown[i] = { ...entry, trip: fresh };
-    if (judged) {
-      const again = await checkReturn(homeRequest);
-      if (!again.error) shown[i] = { ...shown[i], home: again };
-    }
-    if (judged || same || listed) {
-      home = wayHome(shown);
-      if (
-        home &&
-        worse.indexOf(home.verdict) > worse.indexOf(before) &&
-        !news.length
-      )
-        news.push(home.title + ".");
-    }
-    if (!news.length) continue;
-    draw();
-    $("notice").textContent = "Something changed: " + news[0] + " ";
-    const b = add($("notice"), "button", "Find another way");
-    b.type = "button";
-    b.onclick = () =>
-      ask(
-        `My trip from ${entry.from.name} to ${entry.to.name}, ${timing(entry)}, has a new problem: ${news[0]} Please find another way.`,
-      );
-    return;
+  button(out, "Check now", recheck).id = "check-now";
+  const open = shown.filter((e) => e.option.leave > nowIn(e.trip.zone));
+  const list = [...new Set(open.flatMap((e) => stops(e.option)))];
+  if (!list.length) return;
+  const box = add(out, "details", undefined, "box replay");
+  add(box, "summary", "See what happens if a lift fails");
+  add(
+    box,
+    "p",
+    "This is a replay. RightDoor pretends that one stop has no step-free access and looks for another way. Your real plan comes back when you stop it.",
+  );
+  const pick = add(box, "label", "Stop that fails ");
+  const select = add(pick, "select");
+  select.id = "fail-at";
+  for (const name of list) {
+    const where = open.filter((e) => uses(e.option, name)).map(leg);
+    add(select, "option", `${name} (${where.join(" and ")})`).value = name;
   }
+  button(box, "Start the replay", () => startReplay(select.value), "primary");
+}
+// One affected trip: what happened, what still holds, and the two side by side.
+function problemPanel(out, item) {
+  const entry = shown[item.i],
+    { alternative: other, problems } = item,
+    name = leg(entry),
+    request = limits(entry);
+  const el = add(out, "section", undefined, "box recover");
+  const id = "recover-" + item.i;
+  el.setAttribute("aria-labelledby", id);
+  if (replay) add(el, "span", "Replay", "pill");
+  add(el, "h3", `Your ${name} needs attention`).id = id;
+  const ul = add(el, "ul");
+  for (const p of problems) {
+    const li = add(ul, "li", p.text);
+    if (p.officialAlternative)
+      add(li, "small", `${p.source} advice: ${p.officialAlternative}`);
+  }
+  for (const e of shown)
+    if (e !== entry && !recovery.some((x) => shown[x.i] === e))
+      add(el, "p", `Your ${leg(e)} is not affected and stays as it is.`);
+  if (item.searching) add(el, "p", "Looking for another way…");
+  else if (!other) {
+    const l = limit(request);
+    add(
+      el,
+      "p",
+      (item.failed
+        ? "A route search did not answer, so there may be another way that is not shown here."
+        : "No other way without a reported problem was found") +
+        (item.failed
+          ? ""
+          : l
+            ? ` that keeps to “${l.label.toLowerCase()} ${l.time.slice(11)}”.`
+            : "."),
+    );
+  } else {
+    const { rows, changes } = compare(
+      entry.option,
+      other.option,
+      request,
+      item.station && !uses(other.option, item.station) && item.station,
+    );
+    if (!meets(other.option, request))
+      add(
+        el,
+        "p",
+        "This alternative breaks a limit you set. Accept it only if that is fine.",
+        "warning",
+      );
+    const table = add(el, "table");
+    add(table, "caption", `Your ${name}, before and after`);
+    const head = add(add(table, "thead"), "tr");
+    for (const text of ["", "Current", "Alternative"])
+      if (text) add(head, "th", text).scope = "col";
+      else add(head, "td");
+    const body = add(table, "tbody");
+    for (const r of rows) {
+      const tr = add(body, "tr", undefined, r.before === r.after ? "" : "diff");
+      add(tr, "th", r.name).scope = "row";
+      add(tr, "td", r.before);
+      add(tr, "td", r.after);
+    }
+    add(el, "p", "What changes: " + changes.join(". ") + ".");
+    if (isBack(entry)) {
+      const then = wayHome(shown.with(item.i, other));
+      if (then) add(el, "p", `With this change: ${then.title}.`);
+    }
+    const more = add(el, "details");
+    add(more, "summary", "Review the alternative step by step");
+    card(more, other, "h4");
+  }
+  const row = add(el, "div", undefined, "actions");
+  if (other) button(row, "Use this alternative", () => accept(item), "primary");
+  button(row, "Keep current plan", () => keepPlan(item));
+  // The agents only ever hear about real problems.
+  if (!replay)
+    button(row, "Ask RightDoor for another way", () =>
+      ask(
+        `My ${name} from ${entry.from.name} to ${entry.to.name}, ${timing(entry)}, has a new problem: ${problems[0].text} Please find another way.${shown.length > 1 ? " Keep my other trip as it is." : ""}`,
+      ),
+    );
+}
+function done(item) {
+  recovery = recovery.filter((x) => x !== item);
+  if (!recovery.length) recovery = null;
+}
+function accept(item) {
+  const entry = shown[item.i],
+    { alternative: other } = item;
+  if (other.option.leave <= nowIn(other.trip.zone)) {
+    item.alternative = null;
+    return settle("That alternative has already left. Check again.");
+  }
+  const name = leg(entry),
+    kept = shown.filter((e) => e !== entry).map(leg);
+  shown = shown.with(item.i, other);
+  home = wayHome(shown) || home;
+  done(item);
+  settle(
+    `Your ${name} now leaves at ${other.option.leave.slice(11)} and arrives at ${other.option.arrive.slice(11)}.` +
+      (kept.length && !recovery ? ` Your ${kept.join(" and ")} was kept.` : ""),
+  );
+}
+function keepPlan(item) {
+  const name = leg(shown[item.i]);
+  done(item);
+  settle(`You kept your ${name}. Its warning stays on the card.`);
+}
+const worse = ["good", "tight", "risk", "none"];
+const timing = (entry) => {
+  const r = limits(entry),
+    l = limit(r);
+  if (r.home)
+    return l
+      ? `to be home by ${l.time.slice(11)} on ${l.time.slice(0, 10)}`
+      : `leaving at ${entry.option.leave}`;
+  return `${r.by === "arrive" ? "arriving by" : "leaving at"} ${r.time || "now"}`;
+};
+// Look for a way around each problem. Nothing changes until the rider agrees.
+async function recover(items) {
+  const mine = (recovery = items.map((x) => ({ ...x, searching: true })));
   draw();
-  $("notice").textContent = "Checked again. No new problems reported.";
+  const names = mine.map((x) => leg(shown[x.i])).join(" and your ");
+  const lead =
+    (replay ? "Replay. " : "") +
+    `Your ${names} ${mine.length > 1 ? "need" : "needs"} attention.`;
+  say(lead + " Looking for another way…");
+  for (const item of mine) {
+    const entry = shown[item.i],
+      { trip, option: original } = entry;
+    const before = shown[item.i - 1]?.option,
+      changed = mine.find((x) => x.i === item.i - 1)?.alternative?.option;
+    const ok = (e) =>
+      fits(e.option, {
+        original,
+        request: limits(entry),
+        station: item.station,
+        now: nowIn(trip.zone),
+        next: shown[item.i + 1]?.option,
+        before: changed && changed.arrive > before.arrive ? changed : before,
+      });
+    const { found, failed } = await findAnother(entry, { ...item, ok });
+    if (!recovery?.includes(item)) continue;
+    // An agent may have offered one in the meantime.
+    if (item.searching) {
+      // The way home search already puts a trip with a later one to spare first.
+      item.alternative = isBack(entry)
+        ? found[0]
+        : easiest(found, (e) => e.option);
+      item.failed = failed;
+      item.searching = false;
+    }
+    draw();
+  }
+  if (!recovery) return;
+  const ready = recovery.filter((x) => x.alternative).length;
+  say(
+    `${lead} ${ready ? "Compare the alternative and choose." : "No suitable alternative was found."}`,
+  );
+}
+// Ask the same question again and compare. Nothing is sent to a model.
+export async function recheck() {
+  if (document.hidden || busy || recovery || replay || !isPlan()) return;
+  busy = true;
+  try {
+    const plan = shown,
+      next = [...plan],
+      items = [],
+      notes = [];
+    for (const [i, entry] of plan.entries()) {
+      const { option: o, trip } = entry,
+        now = nowIn(trip.zone);
+      if (o.arrive <= now) continue;
+      if (o.leave <= now) {
+        notes.push(`Your ${leg(entry)} has started, so it was not checked.`);
+        continue;
+      }
+      const fresh = await again(entry);
+      // The rider moved on while this was running.
+      if (shown !== plan || replay) return;
+      if (fresh.error) {
+        notes.push(`Could not check your ${leg(entry)} again. ${fresh.error}`);
+        continue;
+      }
+      const problems = newProblems(o, fresh);
+      if (!problems) {
+        notes.push(`Could not fully check your ${leg(entry)}. Try again soon.`);
+        continue;
+      }
+      const seed = fresh.options.map((x) => option(x.id));
+      const same =
+        seed.find((e) => sameTrip(e.option, o)) ||
+        seed.find((e) => close(e.option, o));
+      next[i] = {
+        ...entry,
+        option: problems.length ? withProblems(o, problems) : same?.option || o,
+        ...(entry.homeRequest ? { home: fresh } : { trip: fresh }),
+      };
+      const station = problems.find((p) => p.station)?.station;
+      if (problems.length) items.push({ i, problems, station, seed });
+    }
+    const before = home?.verdict;
+    shown = next;
+    home = wayHome(shown) || home;
+    if (items.length) return await recover(items);
+    draw();
+    if (worse.indexOf(home?.verdict) > worse.indexOf(before)) {
+      say(`Something changed. ${home.title}. ${home.reasons[0] || ""} `);
+      const back = shown.find(isBack);
+      button($("notice"), "Find another way", () =>
+        ask(
+          `My way home from ${back.from.name} to ${back.to.name}, ${timing(back)}, got worse: ${home.reasons[0] || home.title} Please find another way.`,
+        ),
+      );
+    } else say(notes.join(" ") || "Checked again. No new problems reported.");
+  } finally {
+    busy = false;
+  }
+}
+function startReplay(station) {
+  replay = { station, shown, home };
+  const items = [];
+  shown = shown.map((entry, i) => {
+    const { option: o, trip } = entry;
+    if (!uses(o, station) || o.leave <= nowIn(trip.zone)) return entry;
+    const problems = [pretend(station)];
+    items.push({ i, problems, station });
+    return { ...entry, option: withProblems(o, problems) };
+  });
+  recover(items);
+}
+function stopReplay() {
+  ({ shown, home } = replay);
+  replay = recovery = null;
+  settle("The replay has ended. Your real plan is back.");
 }
 onShow((name, entries, finding) => {
+  // With a problem open, an agent's trip is an offer. The rider decides.
+  const offers = (!replay && recovery ? recovery : []).filter((item) => {
+    const now = shown[item.i];
+    const other = entries.find(
+      (e) => sameEnds(e, now) && !sameTrip(e.option, now.option),
+    );
+    if (other) Object.assign(item, { alternative: other, searching: false });
+    return other;
+  });
+  if (offers.length) {
+    draw();
+    say("RightDoor found another way. Compare it with your plan and choose.");
+    return "proposed";
+  }
+  recovery = replay = null;
   shown = entries;
   home = finding;
   title = name;
-  $("notice").textContent = "";
+  say("");
   draw();
 });
 const soon = new Date(Date.now() + 86400000);
@@ -310,7 +605,6 @@ $("time").value =
   "14:00";
 $("manual").onsubmit = async (e) => {
   e.preventDefault();
-  const say = (t) => ($("notice").textContent = t);
   say("Looking up both places…");
   const from = await findPlace({ name: $("from").value });
   const a = from.places?.[0];
@@ -323,7 +617,7 @@ $("manual").onsubmit = async (e) => {
     return say("Choose a time to be home that is after the trip there.");
   say(`Checking ${a.name}, ${a.area} to ${b.name}, ${b.area}…`);
   heard("", { fresh: true });
-  home = null;
+  home = recovery = replay = null;
   const only = $("surface").checked ? "surface" : "any";
   const trip = await planTrip({
     from: a.id,

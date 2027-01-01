@@ -574,14 +574,19 @@ function ends(p) {
     from,
     to,
     surface: p.get("vehicles") === "surface",
-    avoid: cut(p.get("avoid"), 80),
+    // Several names can be given, separated by |.
+    avoid: cut(p.get("avoid"), 200)?.split("|").join(" or "),
+    avoids: (cut(p.get("avoid"), 200) || "")
+      .split("|")
+      .map(plain)
+      .filter(Boolean),
   };
 }
 const badTime = "Use a time like 2027-01-08T14:00.";
 // Search, drop what does not fit the time, and check every trip that is left.
 // after is the earliest the rider can leave, when that matters.
 async function find(q, env, timeout = 22000) {
-  const { from, to, by, time, after, surface, avoid, zone, cache } = q;
+  const { from, to, by, time, after, surface, avoids, zone, cache } = q;
   const nearestStation = async (at) => {
     const stops = await read(
       ROUTER +
@@ -707,9 +712,10 @@ async function find(q, env, timeout = 22000) {
     if (late(i)) continue;
     const rides = i.legs.filter((l) => l.mode !== "WALK");
     if (
-      avoid &&
       rides.some((l) =>
-        [l.from, l.to].some((s) => plain(s.name).includes(plain(avoid))),
+        [l.from, l.to].some((s) =>
+          avoids.some((name) => plain(s.name).includes(name)),
+        ),
       )
     ) {
       avoided++;
@@ -773,6 +779,23 @@ const sources =
   "Transitous, OpenStreetMap, MassDOT, Transport for London, MTA, CTA, SEPTA, Wiener Linien";
 const day = (ms, zone) =>
   dayName(Date.parse(localTime(ms, zone).slice(0, 10) + "T12:00Z"));
+// Every departure checked, in brief, so the page can tell a trip that has gone
+// from one that only ranks lower now.
+const known = (options) =>
+  options.map((o) => ({
+    leave: o.leave,
+    arrive: o.arrive,
+    rides: vehicles(o),
+    problems: o.checks
+      .filter((c) => c.status === "blocked" || c.status === "warning")
+      .map(({ status, text, station, source, officialAlternative }) => ({
+        status,
+        text,
+        station,
+        source,
+        officialAlternative,
+      })),
+  }));
 const publicOption = ({ key, route, why, ...o }) => o;
 // Say why a search found nothing, as far as the sources show.
 async function nothing(
@@ -859,6 +882,8 @@ export async function trip(url, env) {
       vehicles: q.surface ? "surface" : "any",
     },
     options: shown.map(publicOption),
+    known: known(options),
+    partial: found.partial || undefined,
     timetable:
       offTime && shown.length
         ? "Some services have no open timetable for this date and are missing here."
@@ -954,6 +979,8 @@ export async function home(url, env) {
       vehicles: q.surface ? "surface" : "any",
     },
     options: shown.map(publicOption),
+    known: known(options),
+    partial: found.partial || undefined,
     check: {
       homeBy: localTime(time, zone),
       given,

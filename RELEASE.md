@@ -14,7 +14,7 @@ Run `node tests/hosted.cjs` for two paid outings with real Claude. It accepts an
 
 Other agentic sites call RightDoor through bridge/action-bridge.html. It shares four reads, find_place, plan_trip, check_return and read_journey, and any origin may frame it. After deploying, run the organizer's check_partner.mjs on https://rightdoor.grimp.workers.dev/rightdoor with `--origin https://example.org`. StepFree does not need a redeploy for this release.
 
-Verify with npm test, tests/live.cjs, tests/return.cjs and tests/hosted.cjs. tests/return.cjs uses a scripted model and fixed routes, so it costs nothing. The official checker makes its paid probe through the production Worker. No GitHub credential for Anthropic is necessary. Require PASS for P2 as well as the overall result.
+Verify with npm test, tests/live.cjs, tests/return.cjs, tests/recover.cjs and tests/hosted.cjs. tests/return.cjs and tests/recover.cjs use a scripted model and fixed routes, so they cost nothing. The official checker makes its paid probe through the production Worker. No GitHub credential for Anthropic is necessary. Require PASS for P2 as well as the overall result.
 
 StepFree runs as rightdoor-stepfree.grimp.workers.dev with deployment c9381569cd164142bc00bfef4a9c548b. Its named network is /stepfree. The same bundle uses the request origin to serve the peer manifest and action bridge. Preserve the production origin allowlist. Never copy the coordinator secret or bindings to the peer. Use the official check_partner.mjs with the coordinator origin after changes. Verify both decline and approval using tests/access.cjs. Browser consent precedes every first contact, with an optional always-allow choice.
 

@@ -8,6 +8,8 @@ RightDoor plans accessible outings by public transit. Ask for a trip there and b
 
 Every round trip answers “Will I get home?” Plain rules, not the model, read “home by 6” as being home at 18:00 and work back from it. The page shows when to leave, the last suitable trip found, the spare time between them and anything that puts the way home at risk. The form without AI has the same check.
 
+When a chosen trip breaks, RightDoor says which part of the outing is affected, keeps the rest, and looks for another way within the rider's own limits. It shows both plans side by side and changes nothing until the rider agrees. An agent can only propose a new trip while a problem is open. “See what happens if a lift fails” replays this with a pretend fault on a real plan, and is labelled as a replay throughout.
+
 Routes come from Transitous, places and venue access from OpenStreetMap, lift reports from transit operators in Boston, New York, Chicago, Philadelphia, Vienna and London. Boston changes are also checked against MBTA platform records. See [data coverage](DATA.md). The app never books a journey or guarantees access.
 
 The [Boston subway page](https://rightdoor.grimp.workers.dev/boston.html) covers all 124 stations in detail.
