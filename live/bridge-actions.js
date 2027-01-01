@@ -3,7 +3,7 @@
 import { stations } from "/stations.js";
 import { forAgent } from "/journey-result.js";
 import * as data from "/outing-data.js";
-import { findPlace, planTrip } from "/action-types.js";
+import { findPlace, planTrip, checkReturn } from "/action-types.js";
 const shared = { availability: "bridge", callerOrigins: ["*"] };
 const names = Object.values(stations);
 export function registerActions(actions) {
@@ -16,6 +16,11 @@ export function registerActions(actions) {
     ...planTrip,
     ...shared,
     execute: (input) => data.planTrip(input),
+  });
+  actions.register({
+    ...checkReturn,
+    ...shared,
+    execute: (input) => data.checkReturn(input),
   });
   actions.register({
     name: "read_journey",

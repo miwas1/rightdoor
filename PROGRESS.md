@@ -4,6 +4,14 @@
 
 The public site uses the live transit build. All seven earlier simulation upgrades remain in the separate staging project. Use node build-live.mjs for production. Never deploy the simulator bundle to the production coordinator. Claude is funded by RightDoor. Read RELEASE.md before deploying to retain the encrypted secret and rate limits. Final submission and entrant video remain open.
 
+## Active work · Will I get home?
+
+Branch return-check, built and not deployed. Production still runs 129913db. /api/return and the check_return action work back from the time to be home. live/home.js holds the rules. live/outing-data.js reads the deadline from the rider's own words and corrects a trip home planned as leaving at that time. The planner also dropped the latest departures when given a deadline, because the router lists early trips first. That is fixed for all arrive-by trips.
+
+Verified on a local copy of the Worker: 176 unit tests, tests/live.cjs on live London, Nairobi and Boston data, tests/return.cjs with a scripted model that makes the “leave at 6” mistake, and the organizer's partner check. The organizer's site check had no failures, but P2 needs the production key. **Real Claude has not run on this build.** On a slow connection start a local server with `node --network-family-autoselection-attempt-timeout=3000`, or route searches fail.
+
+Next action: with the entrant's approval, deploy with the steps in RELEASE.md, run tests/live.cjs, tests/return.cjs, tests/hosted.cjs and the official checker on production, then merge. Merge after deploying, because main's workflow tests the deployed site.
+
 ## Last known state
 
 - **Deployed and merged** · [all checks passed](https://github.com/miwas1/rightdoor/actions/runs/52979747582) · worldwide outing planner · version 129913db-93c7-4416-90b5-d458388729cc. The linked run tested fb9a98a3-effe-4f8f-87cf-20aae5b0e189, an earlier build of this release. Production passed the organizer checker including P2, the browser suite, both partner checks and StepFree decline and allow. 162 unit tests passed. Real Claude outings passed on production and on a preview of this exact build. Preview URLs are off. Roll back to 7b29ade9-c9be-4660-a7d6-838c2105e662 or, for the old Boston planner, ecd064b7-53f0-4377-9532-125f8f21cd36. Next action: entrant sets an Anthropic spending limit, watches the video, uploads it to YouTube and submits on Devpost.
@@ -122,3 +130,4 @@ gh run list --limit 3
 | 2026-12-31 | outing-agent · local | Tested live routes in Boston, London, Nairobi, New York, Paris and Tokyo. Lagos correctly reports no open data. MBTA records block a Downtown Crossing change that the worldwide router proposed. | Real Claude test, deploy, merge |
 | 2026-12-31 | outing-agent · preview | Real Claude exposed a trip to Boylston, which is not accessible. Added MBTA boarding records, several departures per route, the least street travel option, landmark over street matching and stricter wording. The access advisor ran in real use when no option met the rider's limit. | Approval to go live |
 | 2026-12-31 | main · outing release | Deployed 7c9fe5485a074848beef3dce47245984, then fb9a98a3effe4f8f87cf20aae5b0e189. On the first, Claude skipped StepFree in two of four direct requests and once said Framingham was not covered. The tool now states its coverage. Ten of ten preview requests and the production consent check then reached StepFree. | Entrant video, gallery and Devpost submission |
+| 2027-01-01 | return-check · local | “Will I get home?” built with a deterministic deadline, a panel, a form field and a shared bridge action. Found and fixed missing late departures. 176 unit tests and both browser suites passed locally. | Approval to deploy, then real Claude checks |

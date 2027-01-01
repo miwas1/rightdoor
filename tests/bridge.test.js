@@ -2,12 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { forAgent } from "../live/journey-result.js";
-import { findPlace, planTrip } from "../live/action-types.js";
+import { findPlace, planTrip, checkReturn } from "../live/action-types.js";
 test("Other sites get public reads and cannot change the visitor's page", () => {
   const source = readFileSync("live/bridge-actions.js", "utf8");
-  assert.equal(source.match(/actions\.register\(/g).length, 3);
+  assert.equal(source.match(/actions\.register\(/g).length, 4);
   assert.doesNotMatch(source, /document|localStorage|showOuting/);
-  for (const a of [findPlace, planTrip]) assert.equal(a.effect, "read");
+  for (const a of [findPlace, planTrip, checkReturn])
+    assert.equal(a.effect, "read");
 });
 test("No elevator directory or planned platform reaches an agent", () => {
   const stop = () => ({ elevators: ["a", "b"], alerts: [{ guidance: "x" }] });

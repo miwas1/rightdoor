@@ -47,6 +47,24 @@ const catalog = {
       ["from", "to"],
     ),
   },
+  website_check_return: {
+    description:
+      "Will the rider get home? Searches the way home and returns when to leave, the last suitable departure, spare time and any risk. Use it for every trip home.",
+    input_schema: object(
+      {
+        from: text(120, "Place id of the destination they come home from"),
+        to: text(120, "Place id of home, usually the start"),
+        home_by: text(
+          16,
+          "Local time they must be home, as YYYY-MM-DDTHH:MM. Never the time they leave. Leave out if none was given.",
+        ),
+        after: text(16, "Local time they reach the destination"),
+        avoid: text(80, "Station name to avoid"),
+        vehicles: { type: "string", enum: ["any", "surface"] },
+      },
+      ["from", "to"],
+    ),
+  },
   website_show_outing: {
     description:
       "Show the chosen trips on the page. Call once, before the final answer.",
@@ -78,7 +96,11 @@ const catalog = {
     input_schema: object({ request: station }, ["request"]),
   },
 };
-const planning = ["website_find_place", "website_plan_trip"];
+const planning = [
+  "website_find_place",
+  "website_plan_trip",
+  "website_check_return",
+];
 export const allowed = {
   rightdoor_guide: [
     ...planning,

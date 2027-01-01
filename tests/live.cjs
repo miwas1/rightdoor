@@ -22,14 +22,28 @@ const root = process.env.PUBLIC_ORIGIN || "https://rightdoor.grimp.workers.dev";
       ),
     ).toBeLessThanOrEqual(0);
   };
-  const outing = async (from, to, zone) => {
+  const outing = async (from, to, zone, hours) => {
     const page = await open("/", { width: 390, height: 844 });
     await page.locator(".manual summary").click();
     await page.fill("#from", from);
     await page.fill("#to", to);
+    if (hours) {
+      const day = (await page.inputValue("#time")).slice(0, 11);
+      await page.fill("#time", day + hours[0]);
+      await page.fill("#home", day + hours[1]);
+    }
     await page.locator("#manual button").click();
     await expect(page.locator(".trip").first()).toBeVisible({ timeout: 45000 });
     await expect(page.locator(".trip").first()).toContainText(zone);
+    if (hours) {
+      // Will I get home? The answer names a time that meets the deadline.
+      const panel = page.locator(".home");
+      await expect(panel).toBeVisible({ timeout: 50000 });
+      await expect(panel).toContainText("Will I get home?");
+      const ends = await panel.locator("dd small").allInnerTexts();
+      for (const text of ends.filter((x) => x.startsWith("home at")))
+        expect(text.slice(8) <= hours[1]).toBe(true);
+    }
     await scan(page);
   };
   const home = async () => {
@@ -79,7 +93,10 @@ const root = process.env.PUBLIC_ORIGIN || "https://rightdoor.grimp.workers.dev";
         "Cutty Sark Greenwich",
         "London",
       ),
-      outing("Sarit Centre Nairobi", "Nairobi National Museum", "Nairobi"),
+      outing("Sarit Centre Nairobi", "Nairobi National Museum", "Nairobi", [
+        "10:00",
+        "17:00",
+      ]),
     ]);
     expect(errors).toEqual([]);
     console.log("Public outing checks passed");

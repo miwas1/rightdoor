@@ -1,8 +1,12 @@
 import * as data from "/outing-data.js";
-import { findPlace, planTrip } from "/action-types.js";
+import { findPlace, planTrip, checkReturn } from "/action-types.js";
 export function registerActions(actions) {
   actions.register({ ...findPlace, execute: (input) => data.findPlace(input) });
   actions.register({ ...planTrip, execute: (input) => data.planTrip(input) });
+  actions.register({
+    ...checkReturn,
+    execute: (input) => data.checkReturn(input),
+  });
   actions.register({
     name: "show_outing",
     description:

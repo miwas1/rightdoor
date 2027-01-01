@@ -6,6 +6,8 @@
 
 RightDoor plans accessible outings by public transit. Ask for a trip there and back. Two agents in the browser look up the places, compare wheelchair trips, check each step and search again when one is blocked. It works wherever open timetables are published through Transitous, and says so where they are not.
 
+Every round trip answers “Will I get home?” Plain rules, not the model, read “home by 6” as being home at 18:00 and work back from it. The page shows when to leave, the last suitable trip found, the spare time between them and anything that puts the way home at risk. The form without AI has the same check.
+
 Routes come from Transitous, places and venue access from OpenStreetMap, lift reports from transit operators in Boston, New York, Chicago, Philadelphia, Vienna and London. Boston changes are also checked against MBTA platform records. See [data coverage](DATA.md). The app never books a journey or guarantees access.
 
 The [Boston subway page](https://rightdoor.grimp.workers.dev/boston.html) covers all 124 stations in detail.

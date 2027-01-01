@@ -4,12 +4,13 @@ import tzlookup from "tz-lookup";
 import { minimum } from "./subway.js";
 import { parents } from "./subway-data.js";
 import { cities } from "./cities.js";
+import { chooseHome, nightEnd, vehicles } from "../live/home.js";
 const ROUTER = "https://api.transitous.org/api/";
 const cut = (s, n = 160) =>
   typeof s === "string" && s.trim()
     ? s.replace(/\s+/g, " ").trim().slice(0, n)
     : undefined;
-async function read(url, ttl, env, timeout = 12000) {
+async function read(url, ttl, env, timeout = 12000, again = true) {
   try {
     const r = await fetch(url, {
       headers: {
@@ -28,6 +29,9 @@ async function read(url, ttl, env, timeout = 12000) {
     if (r.ok) return await r.json();
     failed(url, r.status);
   } catch (e) {
+    // A dropped connection is worth one more try. A timeout is not.
+    if (again && e instanceof TypeError)
+      return read(url, ttl, env, timeout, false);
     failed(url, e.name);
   }
   return null;
@@ -558,32 +562,26 @@ const worst = (checks) =>
   ["blocked", "warning", "unknown"].find((s) =>
     checks.some((c) => c.status === s),
   ) || "clear";
-export async function trip(url, env) {
-  const p = url.searchParams,
-    from = point(p.get("from")),
-    to = point(p.get("to")),
-    by = p.get("by") === "arrive" ? "arrive" : "depart",
-    surface = p.get("vehicles") === "surface",
-    avoid = cut(p.get("avoid"), 80);
-  if (!from || !to) return reply({ error: "Choose two places." }, 400);
+// The two places, or the reason they cannot be used.
+function ends(p) {
+  const from = point(p.get("from")),
+    to = point(p.get("to"));
+  if (!from || !to) return { error: "Choose two places." };
   const apart = km(from, to);
-  if (apart < 0.05)
-    return reply({ error: "Choose two different places." }, 400);
-  if (apart > 200)
-    return reply({ error: "Choose places within 200 kilometres." }, 400);
-  const zone = tzlookup(...(by === "arrive" ? to : from)),
-    now = Date.now(),
-    asked = p.get("time"),
-    time = asked ? toUtc(asked, zone) : now;
-  if (time === null)
-    return reply({ error: "Use a time like 2027-01-08T14:00." }, 400);
-  if (time < now - 300000)
-    return reply(
-      { error: "That time has passed.", localNow: localTime(now, zone) },
-      400,
-    );
-  if (time > now + 60 * 86400000)
-    return reply({ error: "Plan within the next 60 days." }, 400);
+  if (apart < 0.05) return { error: "Choose two different places." };
+  if (apart > 200) return { error: "Choose places within 200 kilometres." };
+  return {
+    from,
+    to,
+    surface: p.get("vehicles") === "surface",
+    avoid: cut(p.get("avoid"), 80),
+  };
+}
+const badTime = "Use a time like 2027-01-08T14:00.";
+// Search, drop what does not fit the time, and check every trip that is left.
+// after is the earliest the rider can leave, when that matters.
+async function find(q, env, timeout = 22000) {
+  const { from, to, by, time, after, surface, avoid, zone, cache } = q;
   const nearestStation = async (at) => {
     const stops = await read(
       ROUTER +
@@ -641,8 +639,10 @@ export async function trip(url, env) {
   };
   // Some timetables run out before the date asked for. The router then returns
   // the nearest trips it has, which can be the night before.
-  let offTime = false;
+  let offTime = false,
+    partial = false;
   const near = (i) => {
+    if (after) return Date.parse(i.startTime) >= after;
     const ok =
       by === "arrive"
         ? Date.parse(i.endTime) > time - 6 * HOUR
@@ -669,8 +669,9 @@ export async function trip(url, env) {
       60,
       env,
       // A free, shared service. It is sometimes slow.
-      22000,
+      timeout,
     );
+    partial ||= !doc?.itineraries;
     return (
       doc?.itineraries &&
       [...(doc.direct || []), ...doc.itineraries]
@@ -693,13 +694,16 @@ export async function trip(url, env) {
   // Buses may still be timetabled when trains are not.
   if (!mapped?.length && !wider.length && offTime && !surface)
     wider = (await search(true, null, null, true)) || [];
-  if (!mapped && !wider?.length)
-    return reply({ error: "The trip router is unavailable. Try again." }, 502);
+  if (!mapped && !wider?.length) return { error: routerDown };
   const late = (i) => by === "arrive" && Date.parse(i.endTime) > time + 60000;
   const seen = new Map(),
     picked = [];
   let avoided = 0;
-  for (const i of [...(mapped || []), ...(wider || [])]) {
+  const all = [...(mapped || []), ...(wider || [])];
+  // The router lists early trips first. For a deadline the last ones matter most.
+  if (by === "arrive")
+    all.sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));
+  for (const i of all) {
     if (late(i)) continue;
     const rides = i.legs.filter((l) => l.mode !== "WALK");
     if (
@@ -718,7 +722,6 @@ export async function trip(url, env) {
     seen.set(key, times.add(i.startTime));
     picked.push({ ...i, key });
   }
-  const cache = new Map();
   const reports = (o) => {
     if (!cache.has(o)) cache.set(o, o.load(env));
     return cache.get(o);
@@ -761,6 +764,65 @@ export async function trip(url, env) {
       };
     }),
   );
+  return { options, avoided, offTime, partial };
+}
+const routerDown = "The trip router is unavailable. Try again.";
+const caution =
+  "Clear means no problem was reported. It does not prove a lift is working or a path is usable.";
+const sources =
+  "Transitous, OpenStreetMap, MassDOT, Transport for London, MTA, CTA, SEPTA, Wiener Linien";
+const day = (ms, zone) =>
+  dayName(Date.parse(localTime(ms, zone).slice(0, 10) + "T12:00Z"));
+const publicOption = ({ key, route, why, ...o }) => o;
+// Say why a search found nothing, as far as the sources show.
+async function nothing(
+  { from, surface, avoid },
+  { avoided, offTime },
+  env,
+  otherwise,
+) {
+  const around = await read(
+    ROUTER +
+      "v1/map/stops?" +
+      new URLSearchParams({
+        min: [from[0] - 0.02, from[1] - 0.02].join(","),
+        max: [from[0] + 0.02, from[1] + 0.02].join(","),
+      }),
+    86400,
+    env,
+  );
+  return avoided
+    ? "Every route found uses " + avoid + "."
+    : Array.isArray(around) && !around.length
+      ? "No open transit data covers the start of this trip."
+      : otherwise
+        ? otherwise
+        : offTime
+          ? "The open timetable has no trip near this time. It may not cover that date yet."
+          : surface
+            ? "No wheelchair route by bus or tram fits this time."
+            : "No wheelchair route was found for this time.";
+}
+export async function trip(url, env) {
+  const p = url.searchParams,
+    q = ends(p),
+    by = p.get("by") === "arrive" ? "arrive" : "depart";
+  if (q.error) return reply(q, 400);
+  const zone = tzlookup(...(by === "arrive" ? q.to : q.from)),
+    now = Date.now(),
+    asked = p.get("time"),
+    time = asked ? toUtc(asked, zone) : now;
+  if (time === null) return reply({ error: badTime }, 400);
+  if (time < now - 300000)
+    return reply(
+      { error: "That time has passed.", localNow: localTime(now, zone) },
+      400,
+    );
+  if (time > now + 60 * 86400000)
+    return reply({ error: "Plan within the next 60 days." }, 400);
+  const found = await find({ ...q, by, time, zone, cache: new Map() }, env);
+  if (found.error) return reply(found, 502);
+  const { options, offTime } = found;
   const rank = { clear: 0, unknown: 1, warning: 1, blocked: 2 };
   const time0 = (a, b) =>
     by === "arrive"
@@ -785,47 +847,133 @@ export async function trip(url, env) {
     (!usable[0] || time0(blocked[0], usable[0]) < 0)
   )
     shown.push(blocked[0]);
-  let reason;
-  if (!options.length) {
-    const around = await read(
-      ROUTER +
-        "v1/map/stops?" +
-        new URLSearchParams({
-          min: [from[0] - 0.02, from[1] - 0.02].join(","),
-          max: [from[0] + 0.02, from[1] + 0.02].join(","),
-        }),
-      86400,
-      env,
-    );
-    reason = avoided
-      ? "Every route found uses " + avoid + "."
-      : Array.isArray(around) && !around.length
-        ? "No open transit data covers the start of this trip."
-        : offTime
-          ? "The open timetable has no trip near this time. It may not cover that date yet."
-          : surface
-            ? "No wheelchair route by bus or tram fits this time."
-            : "No wheelchair route was found for this time.";
-  }
+  const reason = options.length ? undefined : await nothing(q, found, env);
   return reply({
     zone,
     localNow: localTime(now, zone),
     request: {
       by,
       time: localTime(time, zone),
-      day: dayName(Date.parse(localTime(time, zone).slice(0, 10) + "T12:00Z")),
-      avoid,
-      vehicles: surface ? "surface" : "any",
+      day: day(time, zone),
+      avoid: q.avoid,
+      vehicles: q.surface ? "surface" : "any",
     },
-    options: shown.map(({ key, ...o }) => o),
+    options: shown.map(publicOption),
     timetable:
       offTime && shown.length
         ? "Some services have no open timetable for this date and are missing here."
         : undefined,
     reason,
-    caution:
-      "Clear means no problem was reported. It does not prove a lift is working or a path is usable.",
-    sources:
-      "Transitous, OpenStreetMap, MassDOT, Transport for London, MTA, CTA, SEPTA, Wiener Linien",
+    caution,
+    sources,
+  });
+}
+// Will I get home? homeBy is always when the rider must be home, never when they
+// leave. after is when they reach the place they are coming home from.
+export async function home(url, env) {
+  const p = url.searchParams,
+    q = ends(p);
+  if (q.error) return reply(q, 400);
+  const zone = tzlookup(...q.to),
+    now = Date.now(),
+    start = Date.now(),
+    given = !!p.get("homeBy"),
+    there = p.get("after") ? toUtc(p.get("after"), tzlookup(...q.from)) : now,
+    after = there && Math.max(there, now),
+    time =
+      after &&
+      toUtc(given ? p.get("homeBy") : nightEnd(localTime(after, zone)), zone);
+  if (there === null || time === null) return reply({ error: badTime }, 400);
+  if (time <= now)
+    return reply(
+      {
+        error: "The time to be home has passed.",
+        localNow: localTime(now, zone),
+      },
+      400,
+    );
+  if (time <= after)
+    return reply(
+      { error: "The time to be home is before the rider gets there." },
+      400,
+    );
+  if (time > now + 60 * 86400000)
+    return reply({ error: "Plan within the next 60 days." }, 400);
+  const search = { ...q, by: "arrive", time, after, zone, cache: new Map() };
+  const found = await find(search, env);
+  if (found.error) return reply(found, 502);
+  let { options } = found;
+  // When every late trip has a problem, look earlier and try buses and trams.
+  const fine = (o) => ["clear", "unknown"].includes(o.status);
+  if (!options.some(fine) && Date.now() - start < 20000) {
+    const first = Math.min(
+      ...options.map((o) => toUtc(o.arrive, zone)),
+      time - HOUR,
+    );
+    const more = await Promise.all([
+      first > after && find({ ...search, time: first }, env, 12000),
+      !q.surface && find({ ...search, surface: true }, env, 12000),
+    ]);
+    const known = new Set(options.map((o) => o.key + o.leave));
+    found.partial ||= more.some((m) => m && (m.error || m.partial));
+    for (const o of more.flatMap((m) => (m && m.options) || []))
+      if (!known.has(o.key + o.leave)) {
+        known.add(o.key + o.leave);
+        options.push(o);
+      }
+  }
+  const routes = [...new Set(options.map((o) => o.key))];
+  const trips = options.map((o) => ({
+    ...o,
+    route: routes.indexOf(o.key),
+    why: (
+      o.checks.find((c) => c.status === "blocked") ||
+      o.checks.find((c) => c.status === "warning")
+    )?.text,
+  }));
+  const { aim, last, other, pool, ruledOut } = chooseHome(trips);
+  const brief = (o) => ({
+    leave: o.leave,
+    arrive: o.arrive,
+    route: o.route,
+    status: o.status,
+    rides: vehicles(o),
+    why: o.why,
+  });
+  // Show one blocked trip when nothing else exists, so the reason is visible.
+  const shown = [...new Set([aim, last, other].filter(Boolean))];
+  if (!shown.length && ruledOut[0]) shown.push(ruledOut[0]);
+  return reply({
+    zone,
+    localNow: localTime(now, zone),
+    request: {
+      homeBy: given ? localTime(time, zone) : undefined,
+      after: localTime(after, zone),
+      day: day(after, zone),
+      avoid: q.avoid,
+      vehicles: q.surface ? "surface" : "any",
+    },
+    options: shown.map(publicOption),
+    check: {
+      homeBy: localTime(time, zone),
+      given,
+      pool: pool.slice(0, 12).map(brief),
+      ruledOut: ruledOut.slice(0, 2).map(brief),
+      partial: found.partial || undefined,
+      reason: options.length
+        ? undefined
+        : await nothing(
+            q,
+            found,
+            env,
+            "No trip was found that leaves after " +
+              localTime(after, zone).slice(11) +
+              " and gets home by " +
+              localTime(time, zone).slice(11) +
+              ". The open timetable may be incomplete.",
+          ),
+    },
+    caution,
+    sources,
   });
 }

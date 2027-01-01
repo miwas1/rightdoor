@@ -4,6 +4,8 @@
 
 [Transitous](https://transitous.org/api/) finds places and wheelchair trips from open timetables and OpenStreetMap paths. RightDoor searches with mapped changes first. Where few results exist, it adds a wider search and trips from the nearest rail station, and labels every unmapped stretch unconfirmed. The router reports a timetable with no wheelchair field as not accessible, so RightDoor calls that unconfirmed too. Attribution links appear on the page.
 
+The way home is searched backwards from the time to be home, or from 3 am when none is given. It keeps trips that leave after the rider arrives. A trip with a reported problem counts as suitable only when nothing better was found. The last suitable trip is the last one the open timetable showed, not proof that it is the last that runs. If a search does not answer, the page says that trips may be missing.
+
 Venue access comes from OpenStreetMap tags through the Overpass API. Volunteers maintain them, so a record can be missing or old. The page shows the date when one is recorded.
 
 The router does not check whether a station is accessible. For MBTA stops RightDoor reads the official wheelchair_boarding record. A 2 blocks the trip. A missing record, and every stop outside the MBTA, is unconfirmed.

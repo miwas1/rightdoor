@@ -10,7 +10,7 @@ import {
   pageTools,
 } from "./network.js";
 import { journey, facilities } from "./transit.js";
-import { places, trip } from "./world.js";
+import { places, trip, home } from "./world.js";
 const description = guide.function.description;
 const sample_queries = [
   "I use a wheelchair. Get me from Harvard Square in Cambridge, Massachusetts to the New England Aquarium by 2 pm tomorrow, and home by 6.",
@@ -44,7 +44,13 @@ const docs = {
       version: 1,
       module: "./site-actions.js",
       bridge: "./bridge/action-bridge.html",
-      agentTools: ["find_place", "plan_trip", "show_outing", "read_journey"],
+      agentTools: [
+        "find_place",
+        "plan_trip",
+        "check_return",
+        "show_outing",
+        "read_journey",
+      ],
     },
     deployment: {
       mode: "static",
@@ -87,7 +93,11 @@ export default {
       ]);
     if (!["GET", "HEAD"].includes(req.method))
       return new Response(null, { status: 405 });
-    const world = { "api/places": places, "api/trip": trip }[key];
+    const world = {
+      "api/places": places,
+      "api/trip": trip,
+      "api/return": home,
+    }[key];
     if (world && !remote) {
       const visitor = req.headers.get("CF-Connecting-IP") || "unknown";
       if (

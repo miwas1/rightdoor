@@ -58,12 +58,15 @@
         the agents run in their browser on the model they chose.
       </p>
       <p>
-        The bridge shares three reads. <code>find_place</code> and
-        <code>plan_trip</code> work in any city with open timetables.
+        The bridge shares four reads. <code>find_place</code>,
+        <code>plan_trip</code> and <code>check_return</code> work in any city
+        with open timetables. <code>check_return</code> answers “Will I get
+        home?” Give it the place, home and the time to be home. It returns when
+        to leave, the last suitable departure, spare time and any risk.
         <code>read_journey</code> covers the Boston subway in detail. It takes
         two station names and returns trains, wheelchair transfer times,
         elevator closures and a plain reason for any <code>detour</code>. All
-        three are read-only and cannot see your page.
+        four are read-only and cannot see your page.
       </p>
     </div>
     <div class="box">

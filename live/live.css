@@ -332,3 +332,52 @@
 #notice button {
   margin-left: 8px;
 }
+.home {
+  margin-bottom: 22px;
+  border-left: 8px solid #2f7d5f;
+}
+.home.tight,
+.home.unknown {
+  border-left-color: #b46a00;
+}
+.home:is(.risk, .none) {
+  border-left-color: #a3341f;
+}
+.home dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.home dt {
+  font-size: 14px;
+  color: #45566a;
+}
+.home dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.home dd small {
+  display: block;
+  font-size: 14px;
+  font-weight: 450;
+}
+.home ul {
+  padding-left: 20px;
+}
+.home li {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.home > small {
+  color: #45566a;
+}
+#outing .way {
+  margin: 28px 0 14px;
+}
+.trip h4 {
+  margin: 12px 0;
+  font-size: 20px;
+  line-height: 1.3;
+}

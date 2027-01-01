@@ -9,6 +9,7 @@ import {
   calendar,
   operators,
   trip,
+  home,
   places,
 } from "../workers/world.js";
 const [mbta, tfl] = operators;
@@ -785,4 +786,116 @@ test("Agents get weekdays from a list in the place's own time", () => {
   );
   assert.equal(new Set(spring).size, 4);
   assert.equal(spring[1], "Sunday 2027-03-14");
+});
+// A bus every ten minutes to 17:50, answered oldest first like the real router.
+function timetable(t, change = (x) => x) {
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: Date.parse("2027-01-08T09:00Z"),
+  });
+  const asked = [];
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (!url.includes("/plan")) return Response.json([{ name: "Stop" }]);
+    asked.push(new URL(url).searchParams);
+    const at = (m) =>
+      new Date(Date.parse("2027-01-08T14:00Z") + m * 60000).toISOString();
+    const itineraries = [0, 1, 2, 3, 4, 5].map((n) => {
+      const start = at(170 + n * 10 - 60),
+        end = at(190 + n * 10 - 60);
+      return change(
+        {
+          startTime: start,
+          endTime: end,
+          duration: 1200,
+          legs: [
+            {
+              mode: "BUS",
+              displayName: "24",
+              wheelchairAccessible: "ACCESSIBLE",
+              from: { name: "Museum", stopId: "m" },
+              to: { name: "Home Street", stopId: "h" },
+              startTime: start,
+              endTime: end,
+            },
+          ],
+        },
+        n,
+      );
+    });
+    return Response.json({ itineraries });
+  });
+  return asked;
+}
+const back = async (q) => {
+  const r = await home(
+    new URL(
+      "https://x/?" +
+        new URLSearchParams({ from: "51.50,-0.10", to: "51.53,-0.12", ...q }),
+    ),
+    {},
+  );
+  return [r.status, await r.json()];
+};
+test("The way home works back from the deadline and keeps the last departures", async (t) => {
+  const asked = timetable(t);
+  const [status, body] = await back({
+    after: "2027-01-08T14:00",
+    homeBy: "2027-01-08T17:00",
+  });
+  assert.equal(status, 200);
+  assert(asked.every((p) => p.get("arriveBy") === "true"));
+  assert(asked.every((p) => p.get("time") === "2027-01-08T17:00:00.000Z"));
+  // Buses leave 15:50 to 16:40. The last home in time leaves at 16:40.
+  assert.equal(body.check.pool[0].leave, "2027-01-08T16:40");
+  assert.equal(body.options[0].leave, "2027-01-08T16:30");
+  assert.equal(body.options[0].key, undefined);
+  // An ordinary trip with a deadline also offers the last departure.
+  const r = await trip(
+    new URL(
+      "https://x/?from=51.50,-0.10&to=51.53,-0.12&by=arrive&time=2027-01-08T17:00",
+    ),
+    {},
+  );
+  assert.equal((await r.json()).options[0].leave, "2027-01-08T16:40");
+});
+test("No trip home leaves before the rider arrives, and bad times are refused", async (t) => {
+  const asked = timetable(t);
+  const [, body] = await back({
+    after: "2027-01-08T16:45",
+    homeBy: "2027-01-08T17:00",
+  });
+  assert.equal(body.options.length, 0);
+  assert.match(body.check.reason, /leaves after 16:45 and gets home by 17:00/);
+  const before = asked.length;
+  for (const q of [
+    { after: "2027-01-08T18:00", homeBy: "2027-01-08T17:00" },
+    { homeBy: "2027-01-08T08:00" },
+    { homeBy: "six" },
+    { after: "later" },
+    { homeBy: "2027-05-08T17:00" },
+  ])
+    assert.equal((await back(q))[0], 400);
+  assert.equal(asked.length, before);
+});
+test("Without a deadline the last trips that night are checked", async (t) => {
+  const asked = timetable(t);
+  const [, body] = await back({ after: "2027-01-08T14:00" });
+  assert.equal(body.check.given, false);
+  assert.equal(asked[0].get("time"), "2027-01-09T03:00:00.000Z");
+});
+test("Blocked late trips home are named and earlier and bus trips are searched", async (t) => {
+  const asked = timetable(t, (i, n) => {
+    i.legs[0].cancelled = true;
+    return i;
+  });
+  const [, body] = await back({
+    after: "2027-01-08T14:00",
+    homeBy: "2027-01-08T17:00",
+  });
+  assert.equal(body.check.pool.length, 0);
+  assert.equal(body.options[0].status, "blocked");
+  assert(body.check.ruledOut[0].why);
+  assert(asked.some((p) => p.get("transitModes") === "BUS,TRAM"));
+  assert(asked.some((p) => p.get("time") < "2027-01-08T17:00"));
 });

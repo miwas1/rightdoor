@@ -1,14 +1,19 @@
 // Starts the browser runtime and adds this site's own safeguards around it.
 import { cautiousText } from "./caution.js";
+import { heard } from "./outing-data.js";
 const $ = (id) => document.getElementById(id);
 // Answers from a visitor's own model skip our Worker, so apply the same
 // elevator guard here before the page shows them.
 function guard(engine) {
   const streamTurn = engine.streamTurn.bind(engine);
   engine.streamTurn = (...args) => {
+    heard(args[0]);
     const stream = streamTurn(...args);
     return {
-      steer: (text) => stream.steer(text),
+      steer: (text) => {
+        heard(text, { steer: true });
+        return stream.steer(text);
+      },
       async *[Symbol.asyncIterator]() {
         for await (const event of stream)
           yield event.type === "turn.completed" && event.result?.text

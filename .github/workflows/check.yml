@@ -47,7 +47,9 @@ jobs:
         env:
           PUBLIC_ORIGIN: ${{ github.ref == 'refs/heads/live-transit' && 'https://rightdoor-transit.grimp.workers.dev' || 'https://rightdoor.grimp.workers.dev' }}
           CHROME: /usr/bin/google-chrome
-        run: node tests/live.cjs
+        run: |
+          node tests/live.cjs
+          node tests/return.cjs
       - name: Staging simulation regression, recovery and isolation
         if: github.ref == 'refs/heads/main'
         env:
