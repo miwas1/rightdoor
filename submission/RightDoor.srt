@@ -1,0 +1,119 @@
+1
+00:00:00,500 --> 00:00:04,710
+If you use a wheelchair, the question isn't which train to take.
+
+2
+00:00:04,740 --> 00:00:07,990
+It's: will I get there, and get home?
+
+3
+00:00:08,100 --> 00:00:11,110
+One broken lift can end the day.
+
+4
+00:00:11,280 --> 00:00:12,770
+This is RightDoor.
+
+5
+00:00:12,799 --> 00:00:16,290
+I'll ask for a trip in Chicago, in plain words.
+
+6
+00:00:16,320 --> 00:00:18,689
+No login, and no key.
+
+7
+00:00:18,959 --> 00:00:22,049
+Two agents run right here in my browser.
+
+8
+00:00:22,080 --> 00:00:25,569
+The guide finds both places and searches for trips.
+
+9
+00:00:25,599 --> 00:00:28,449
+But the lift at my station is out of service.
+
+10
+00:00:28,479 --> 00:00:32,910
+So it hands that problem to a second agent, the access advisor.
+
+11
+00:00:32,940 --> 00:00:37,309
+The advisor tries avoiding that station, and finds nothing.
+
+12
+00:00:37,339 --> 00:00:40,830
+It tries buses only, and finds a way.
+
+13
+00:00:41,699 --> 00:00:45,149
+I get the plan, the distance I'd travel on the street,
+
+14
+00:00:45,179 --> 00:00:47,749
+and what nobody has confirmed.
+
+15
+00:00:47,779 --> 00:00:51,349
+RightDoor never turns silence into a promise.
+
+16
+00:00:52,120 --> 00:00:55,129
+It also catches what route planners miss.
+
+17
+00:00:55,160 --> 00:00:57,849
+In Boston, this quick trip needs a change
+
+18
+00:00:57,879 --> 00:01:01,129
+that the transit agency doesn't list for wheelchairs.
+
+19
+00:01:01,160 --> 00:01:04,410
+So RightDoor blocks it, and says why.
+
+20
+00:01:05,079 --> 00:01:08,009
+In New York, it already knows that this lift
+
+21
+00:01:08,039 --> 00:01:11,049
+is due to close on the night I'd travel.
+
+22
+00:01:12,119 --> 00:01:15,130
+Lift reports cover six cities so far.
+
+23
+00:01:15,160 --> 00:01:18,009
+Trips work wherever timetables are open.
+
+24
+00:01:18,039 --> 00:01:21,529
+Where they're not, like Lagos, it says so.
+
+25
+00:01:21,999 --> 00:01:25,729
+It can ask another agentic website for a second opinion,
+
+26
+00:01:25,759 --> 00:01:27,849
+but only if I agree.
+
+27
+00:01:27,879 --> 00:01:32,289
+And any site can add RightDoor the same way, with the Handoff Kit.
+
+28
+00:01:32,960 --> 00:01:36,690
+I built this in Nigeria, for everyone who has to ask:
+
+29
+00:01:36,720 --> 00:01:38,809
+will I get there, and back?
+
+30
+00:01:38,839 --> 00:01:41,730
+It's open source. Try your own trip.

@@ -218,3 +218,9 @@ test("Status claims are removed. Unknowns and an operator's own advice stay", ()
   ])
     assert.equal(cautiousText(fine), fine);
 });
+test("Agents keep the rider's own start and name no outside agency", () => {
+  assert.match(specialist.instructions, /own start and destination ids/);
+  assert.match(guide.instructions, /the rider named, even after advice/);
+  for (const agent of [guide, specialist])
+    assert.match(agent.instructions, /without naming any operator/);
+});

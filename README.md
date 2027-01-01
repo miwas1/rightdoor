@@ -60,7 +60,7 @@ See SUBMISSION.md and NOTICE. Apache-2.0.
 
 ## Production verification
 
-The organizer’s checker identifies two agents and one partner network. See the [partner report](artifacts/stepfree.txt), [planner](artifacts/live-planner.png), [Claude response](artifacts/live-chat.png), [updated trip](artifacts/live-journey.png), [transfer timing](artifacts/live-transfers.png), [outage evidence](artifacts/live-outage.png), [permission prompt](artifacts/live-approval.png), [StepFree report](artifacts/live-peer.png), [Mattapan to Wonderland](artifacts/live-connections.png) and [Handoff Kit](artifacts/live-kit.png).
+The organizer’s checker identifies two agents and one partner network. See the [partner report](artifacts/stepfree.txt), [asking for a trip](submission/gallery/1-ask.png), [the agents at work](submission/gallery/2-agents.png), [the plan](submission/gallery/3-plan.png), [the answer](submission/gallery/4-answer.png), [a blocked change](submission/gallery/5-blocked.png), [a planned lift closure](submission/gallery/6-planned.png) and [the permission prompt](submission/gallery/7-consent.png). The live-*.png files in artifacts show the earlier Boston planner.
 
 
 The [production run](https://github.com/miwas1/rightdoor/actions/runs/52979747582) passed [Stage 1](artifacts/stage1.txt) with a real model request and 150 tests. Both [arrival](artifacts/arrival.png) and [freight](artifacts/freight.png) recovery retained two original reservations in the simulation. See [release evidence](RELEASE.md) for the tested revision and remaining limitations.
